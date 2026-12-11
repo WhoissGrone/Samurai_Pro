@@ -18,7 +18,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 handler.help = ['grupo <abrir/cerrar>']
 handler.tags = ['group']
 handler.command = /^(grupo)$/i
-handler.register = true
+handler.register = false
 handler.admin = true
 handler.botAdmin = true
 
