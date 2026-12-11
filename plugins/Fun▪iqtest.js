@@ -4,7 +4,6 @@ let handler  = async (m, { conn }) => {
 handler.help = ['iqtest']
 handler.tags = ['game']
 handler.command = /^(iqtest)$/i
-handler.register = true
 
 
 handler.fail = null
