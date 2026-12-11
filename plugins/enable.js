@@ -117,224 +117,116 @@ const listMessage = `≡ Lista de Opciones\n
     case 'bv':
     case 'bienvenida':
       if (!m.isGroup) {
-        if (!isOwner) {
-          global.dfail('group', m, conn)
-          throw false
-        }
-      } else if (!isAdmin) {
-        global.dfail('admin', m, conn)
-        throw false
-      }
+        if (!isOwner) { global.dfail('group', m, conn); throw false }
+      } else if (!isAdmin) { global.dfail('admin', m, conn); throw false }
       chat.welcome = isEnable
       break
      case 'detect':
        if (!m.isGroup) {
-         if (!isOwner) {
-           global.dfail('group', m, conn)
-           throw false
-         }
-       } else if (!isAdmin) {
-         global.dfail('admin', m, conn)
-         throw false
-       }
+         if (!isOwner) { global.dfail('group', m, conn); throw false }
+       } else if (!isAdmin) { global.dfail('admin', m, conn); throw false }
        chat.detect = isEnable
        break
     case 'delete':
-      if (m.isGroup) {
-        if (!(isAdmin || isOwner)) {
-          global.dfail('admin', m, conn)
-          throw false
-        }
-      }
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
       chat.delete = isEnable
       break
     case 'antidelete':
-      if (m.isGroup) {
-        if (!(isAdmin || isOwner)) {
-          global.dfail('admin', m, conn)
-          throw false
-        }
-      }
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
       chat.delete = !isEnable
       break
     case 'document':
-    if (m.isGroup) {
-        if (!(isAdmin || isOwner)) return global.dfail('admin', m, conn)
-      }
+    if (m.isGroup) { if (!(isAdmin || isOwner)) return global.dfail('admin', m, conn) }
     chat.useDocument = isEnable
     break
     case 'public':
     case 'publico':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['self'] = !isEnable
       break
     case 'antilink':
-      if (m.isGroup) {
-        if (!(isAdmin || isOwner)) {
-          global.dfail('admin', m, conn)
-          throw false
-        }
-      }
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
       chat.antiLink = isEnable
       break
-
-case 'antiviewonce':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}}
-chat.antiviewonce = isEnable 
-break
-
-case 'autosticker':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}}
-chat.autosticker = isEnable          
-break
-
-case 'chatbot':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}
-}
-chat.chatbot = isEnable
-break
-
-case 'antitraba':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}
-}
-chat.antiTraba = isEnable
-break
-
-case 'antifakes':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}
-}
-chat.antiFake = isEnable
-break
-
-case 'antisticker':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}
-}
-chat.antiSticker = isEnable
-break
-
-case 'antiraid':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}
-}
-chat.antiRaid = isEnable
-break
-
-case 'nsfw':
-case '+18':
-if (m.isGroup) {
-if (!(isAdmin || isOwner)) {
-global.dfail('admin', m, conn)
-throw false
-}}
-chat.nsfw = isEnable          
-break
-
-case 'anticall':
-isAll = true
-if (!isROwner) {
-global.dfail('rowner', m, conn)
-throw false
-}
-bot.antiCall = isEnable
-break
-
-case 'antiprivado':
-isAll = true
-if (!isROwner) {
-global.dfail('rowner', m, conn)
-throw false
-}
-bot.antiPrivate = isEnable
-break
-
+    case 'antiviewonce':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.antiviewonce = isEnable 
+      break
+    case 'autosticker':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.autosticker = isEnable          
+      break
+    case 'chatbot':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.chatbot = isEnable
+      break
+    case 'antitraba':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.antiTraba = isEnable
+      break
+    case 'antifakes':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.antiFake = isEnable
+      break
+    case 'antisticker':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.antiSticker = isEnable
+      break
+    case 'antiraid':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.antiRaid = isEnable
+      break
+    case 'nsfw':
+    case '+18':
+      if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
+      chat.nsfw = isEnable          
+      break
+    case 'anticall':
+      isAll = true
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
+      bot.antiCall = isEnable
+      break
+    case 'antiprivado':
+      isAll = true
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
+      bot.antiPrivate = isEnable
+      break
      case 'toxic':
-       if (m.isGroup) {
-         if (!(isAdmin || isOwner)) {
-           global.dfail('admin', m, conn)
-           throw false
-         }
-       }
+       if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
        chat.antiToxic = !isEnable
        break
      case 'antitoxic':
-       if (m.isGroup) {
-         if (!(isAdmin || isOwner)) {
-           global.dfail('admin', m, conn)
-           throw false
-         }
-       }
+       if (m.isGroup) { if (!(isAdmin || isOwner)) { global.dfail('admin', m, conn); throw false } }
        chat.antiToxic = isEnable
        break
     case 'autolevelup':
-    isUser = true
-     user.autolevelup = isEnable
-     break
+      isUser = true
+      user.autolevelup = isEnable
+      break
     case 'restrict':
     case 'restringir':
       isAll = true
-      if (!isOwner) {
-        global.dfail('owner', m, conn)
-        throw false
-      }
+      if (!isOwner) { global.dfail('owner', m, conn); throw false }
       bot.restrict = isEnable
       break
     case 'nyimak':
     case 'escuchar':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['nyimak'] = isEnable
       break
     case 'autoread':
     case 'autoleer':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['autoread'] = isEnable
       break
     case 'pconly':
     case 'privateonly':
     case 'solopv':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['pconly'] = isEnable
       break
     case 'gconly':
@@ -342,19 +234,13 @@ break
     case 'sologp':
     case 'sologrupo':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['gconly'] = isEnable
       break
     case 'swonly':
     case 'statusonly':
       isAll = true
-      if (!isROwner) {
-        global.dfail('rowner', m, conn)
-        throw false
-      }
+      if (!isROwner) { global.dfail('rowner', m, conn); throw false }
       global.opts['swonly'] = isEnable
       break
     default:
@@ -362,35 +248,16 @@ break
       throw false
   }
 
-  // ⚔️ SAMURAI BOT - Envío seguro, sin sendNyanCat
+  // ⚔️ SAMURAI BOT - SIN IMAGEN, SIN ADREPLY, SOLO TEXTO
   let txt = `⊜ *OPCIONES - ⚔️ SAMURAI BOT*
 
-  ⤿ ⚔️ *Tipo:* ${type} 
-  ⤿ 🗡️ *Estado:* ${isEnable ? 'Activo ✅' : 'Desactivado 🔴'}
-  ⤿ 🛡️ *Para:* ${isAll ? 'Este bot' : isUser ? 'Este usuario' : 'Este chat'}`
+⤿ ⚔️ *Tipo:* ${type} 
+⤿ 🗡️ *Estado:* ${isEnable ? 'Activo ✅' : 'Desactivado 🔴'}
+⤿ 🛡️ *Para:* ${isAll ? 'Este bot' : isUser ? 'Este usuario' : 'Este chat'}`
 
   try { await m.react(isEnable ? '⚔️' : '🔴') } catch {}
 
-  try {
-    let thumb = null
-    try { thumb = await (await fetch('https://telegra.ph/file/079bb1a5c0b15a834925b.jpg')).buffer() } catch {}
-    await conn.sendMessage(m.chat, {
-      text: txt,
-      contextInfo: {
-        externalAdReply: {
-          title: '⚔️ Samurai Bot',
-          body: 'Samurai Bot - Opciones del grupo',
-          thumbnail: thumb,
-          thumbnailUrl: 'https://telegra.ph/file/079bb1a5c0b15a834925b.jpg',
-          sourceUrl: 'https://chat.whatsapp.com/IVgxD0TWWuSA0lVoexudIS',
-          mediaType: 1,
-          renderLargerThumbnail: true
-        }
-      }
-    }, { quoted: m })
-  } catch {
-    await conn.reply(m.chat, txt, m)
-  }
+  await conn.reply(m.chat, txt, m)
 }
 handler.help = ['en', 'dis'].map(v => v + 'able *<opcion>*')
 handler.tags = ['nable']
