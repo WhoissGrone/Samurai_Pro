@@ -41,6 +41,6 @@ let handler = async (m, { conn, groupMetadata }) => {
 handler.help = ['staff']
 handler.tags = ['group']
 handler.command = ['staff', 'admins', 'listadmin']
-handler.register = true
+
 handler.group = true
 export default handler
