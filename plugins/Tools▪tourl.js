@@ -1,5 +1,3 @@
-import fetch from 'node-fetch'
-import FormData from 'form-data'
 import moment from 'moment-timezone'
 moment.locale('es')
 
@@ -21,31 +19,41 @@ let handler = async (m, { conn, text, usedPrefix }) => {
 
   try {
     await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo a Catbox...\n꒰⚔️꒱ Espera un momento` + foot, m)
-    let buffer, filename
+    let buffer, filename, fileType
 
     if (q && mime) {
       buffer = await q.download()
       let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
       if (ext === 'jpeg') ext = 'jpg'
       filename = `samurai-${Date.now()}.${ext}`
+      fileType = mime
     } else {
-      let r = await fetch(urlMatch[0])
+      let r = await fetch(urlMatch[0], { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36' } })
       buffer = Buffer.from(await r.arrayBuffer())
       let ext = urlMatch[0].split('.').pop().split('?')[0] || 'jpg'
       if (ext.length > 5) ext = 'jpg'
       filename = `samurai-${Date.now()}.${ext}`
+      fileType = 'image/jpeg'
     }
 
-    // SOLO CATBOX - Permanente, no caduca
+    // ✅ FormData NATIVO + Blob + User-Agent de navegador
+    // Así Catbox te reconoce como uploader válido, no como bot de Node
     let form = new FormData()
     form.append('reqtype', 'fileupload')
-    form.append('fileToUpload', buffer, { filename })
+    form.append('userhash', '')
+    form.append('fileToUpload', new Blob([buffer], { type: fileType }), filename)
+
     let res = await fetch('https://catbox.moe/user/api.php', {
       method: 'POST',
-      headers: form.getHeaders(),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
+        'Referer': 'https://catbox.moe/',
+        'Origin': 'https://catbox.moe'
+      },
       body: form
     })
     let link = (await res.text()).trim()
+    console.log('CATBOX:', link)
     if (!link.startsWith('https://')) throw new Error(link)
 
     return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link:\n${link}\n\n꒰🗡️꒱ ✅ Permanente, no caduca` + foot, m)
