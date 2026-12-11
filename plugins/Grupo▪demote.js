@@ -1,34 +1,62 @@
-let handler = async (m, { conn,usedPrefix, text }) => {
-if(isNaN(text) && !text.match(/@/g)){
-	
-}else if(isNaN(text)) {
-var number = text.split`@`[1]
-}else if(!isNaN(text)) {
-var number = text
+let handler = async (m, { conn, usedPrefix, text }) => {
+  let user
+
+  // ✅ Por mencionado, por responder, o por número
+  if (m.mentionedJid && m.mentionedJid[0]) {
+    user = m.mentionedJid[0]
+  } else if (m.quoted) {
+    user = m.quoted.sender
+  } else if (text) {
+    let number = text.replace(/[^0-9]/g, '')
+    if (number.length < 11 || number.length > 13) return conn.reply(m.chat, `
+⚔️ *SAMURAI BOT* ⚔️
+
+⚠️ *_El número ingresado es incorrecto, samurai._*
+`.trim(), m)
+    user = number + '@s.whatsapp.net'
+  }
+
+  if (!user) return conn.reply(m.chat, `
+⚔️ *SAMURAI BOT* ⚔️
+
+⚠️ *_Menciona, responde o pon el número, samurai._*
+
+┏━━━━⊜ *USO*
+┃⋄ ${usedPrefix}quitaradmin @tag
+┃⋄ ${usedPrefix}demote respondiendo a un mensaje
+┃⋄ ${usedPrefix}quitaradmin 51916441521
+┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━
+`.trim(), m)
+
+  try {
+    await conn.groupParticipantsUpdate(m.chat, [user], 'demote')
+
+    try { await m.react('⚔️') } catch {}
+
+    await conn.reply(m.chat, `
+⚔️ *SAMURAI BOT* ⚔️
+
+┏━━━━⊜ *ADMIN ELIMINADO*
+┃⋄ 👤 @${user.split('@')[0]} ya no es admin
+┃⋄ 🗡️ Degradado por el Samurai
+┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━
+`.trim(), m, { mentions: [user] })
+
+  } catch (e) {
+    throw `
+⚔️ *SAMURAI BOT* ⚔️
+
+⚠️ *_No se pudo quitar admin, samurai._*
+`.trim()
+  }
 }
-	
-if(!text && !m.quoted) return conn.reply(m.chat, `*[❗] USO APROPIADO*\n\n*USO APROPIADO*\n\n📌 *_Ejemplo :_*
-${usedPrefix}quitaradmin *@tag*\n${usedPrefix}demote *responder a un mensaje*`, m)
-if(number.length > 13 || (number.length < 11 && number.length > 0)) return conn.reply(m.chat, `⚠️ *_El número ingresado es incorrecto, por favor ingrese el número correctamente._*`, m)
-  
-try {
-if(text) {
-var user = number + '@s.whatsapp.net'
-} else if(m.quoted.sender) {
-var user = m.quoted.sender
-} else if(m.mentionedJid) {
-var user = number + '@s.whatsapp.net'
-} 
-} catch (e) {
-} finally {
-conn.groupParticipantsUpdate(m.chat, [user], 'demote')
-conn.reply(m.chat, `✅ *_Ordenes realizadas._*`, m)
-}}
-handler.help = ['*quitaradmin*'].m
+handler.help = ['quitaradmin', 'demote']
 handler.tags = ['group']
 handler.command = /^(demote|quitarpoder|quitaradmin)$/i
 handler.group = true
 handler.admin = true
 handler.botAdmin = true
+handler.register = false
 handler.fail = null
+
 export default handler
