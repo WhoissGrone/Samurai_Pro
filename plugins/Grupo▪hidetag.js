@@ -1,16 +1,21 @@
-import { generateWAMessageFromContent } from '@whiskeysockets/baileys'
-let handler = async (m, { conn, text, participants, isOwner, isAdmin }) => {
-let fakegif = { key: {participant: `0@s.whatsapp.net`, ...("6289643739077-1613049930@g.us" ? { remoteJid: "6289643739077-1613049930@g.us" } : {})},message: {"videoMessage": { "title": '🐱⸽⃕NʏᴀɴCᴀᴛBᴏᴛ - MD🍁⃨፝⃕✰', "h": `Hmm`,'seconds': '99999', 'gifPlayback': 'true', 'caption': '🐱⸽⃕NʏᴀɴCᴀᴛBᴏᴛ - MD🍁⃨፝⃕✰', 'jpegThumbnail': false }}}
-let users = participants.map(u => conn.decodeJid(u.id))
-let q = m.quoted ? m.quoted : m || m.text
-let c = m.quoted ? await m.getQuotedObj() : m.msg || m.text
-let msg = conn.cMod(m.chat, generateWAMessageFromContent(m.chat, { [m.quoted ? q.mtype : 'extendedTextMessage']: m.quoted ? c.message[q.mtype] : { text: '' || c }}, { quoted: fakegif, userJid: conn.user.id }), text || q.text, conn.user.jid, { mentions: users })
-await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id })
+let handler = async (m, { conn, text, groupMetadata }) => {
+  let metadata
+  try { metadata = await conn.groupMetadata(m.chat) } catch { metadata = groupMetadata }
+
+  let users = metadata.participants.map(u => u.id).filter(v => v !== conn.user.jid)
+
+  let msgText = text || (m.quoted ? (m.quoted.text || m.quoted.caption || '') : '')
+
+  if (!msgText) throw 'Escribe un mensaje o responde a uno.'
+
+  await conn.sendMessage(m.chat, { text: msgText, mentions: users }, { quoted: m })
 }
+
 handler.help = ['hidetag']
 handler.tags = ['group']
 handler.command = /^(hidetag|notificar)$/i
-handler.register = true
 handler.group = true
 handler.admin = true
+handler.register = false
+
 export default handler
