@@ -1,29 +1,24 @@
 let handler = async (m, { conn }) => {
 let msg = `
-*👋Hola @${m.sender.split`@`[0]} aquí tienes los grupos oficiales de NyanCatBot-MD.*
+⚔️ *SAMURAI BOT* ⚔️
 
-   *_╭━━━⊜ ⌊• 1 •⌉_*
-  *_┃🎋❏ https://chat.whatsapp.com/D2kkLywqKa0G3IfIm7eNf2_*
+👋 Hola @${m.sender.split`@`[0]}, aquí tienes el grupo y canal oficial:
+
+*_╭━━━⊜ ⌊• GRUPO OFICIAL •⌉_*
+*_┃🎋❏ https://chat.whatsapp.com/PEGA_AQUI_TU_LINK_DEL_GRUPO_*
 *_╰━━━━━━━━━━━━━━━━⊜_*
 
-   *_╭━━━⊜ ⌊• 2 •⌉_*
-  *_┃🌱❏ https://chat.whatsapp.com/Hckwp8I9JQv9f7o1DxzGJF_*
-*_╰━━━━━━━━━━━━━━━━⊜_*
+📢 *CANAL OFICIAL:*
+https://whatsapp.com/channel/0029Vb9a8znAu3aGrw1ZJ90V
 
-   *_╭━━━⊜ ⌊• 3 •⌉_*
-  *_┃🎋❏ https://chat.whatsapp.com/F3geMZt0qXX7udLzg3vbjJ_*
-*_╰━━━━━━━━━━━━━━━━⊜_*
+🗡️ *Únete y no hagas spam.*
+`
 
-   *_╭━━━⊜ ⌊• 4 •⌉_*
-  *_┃🌱❏ https://chat.whatsapp.com/GIpq7HI0Ee3ASPdjouwyh5_*
-*_╰━━━━━━━━━━━━━━━━⊜_*
+try { await m.react('⚔️') } catch {}
 
-   *_╭━━━⊜ ⌊• 5 •⌉_*
-  *_┃🎋❏ https://chat.whatsapp.com/BbCzAbmOecYB1yt9VATAR1_*
-*_╰━━━━━━━━━━━━━━━━⊜_*
- `
-conn.sendPayment(m.chat, '99999999', msg, m)
+await conn.reply(m.chat, msg, m, { mentions: [m.sender] })
 }
-handler.command = handler.help = ['gruposofc']
+
+handler.command = handler.help = ['gruposofc', 'grupos', 'gruposoficiales']
 handler.tags = ['info']
 export default handler
