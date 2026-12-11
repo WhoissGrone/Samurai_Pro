@@ -9,6 +9,6 @@ mentions: m.mentionedJid
 handler.help = ['pregunta *<texto>*']
 handler.tags = ['fun']
 handler.command = /^pregunta|preguntas|apakah$/i
-handler.register = true
+
 
 export default handler
