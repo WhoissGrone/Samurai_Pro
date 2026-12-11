@@ -3,11 +3,15 @@ import uploadFile from '../lib/uploadFile.js'
 import uploadImage from '../lib/uploadImage.js'
 import { webp2png } from '../lib/webp2mp4.js'
 
+// ⚔️ TU MARCA DE AGUA - SAMURAI BOT
+const packname = '⚔️ Samurai Bot'
+const author = 'Samurai 👑 | +51 916 441 521'
+
 let handler = async (m, { conn, args, usedPrefix, command }) => {
   let stiker = false
   let username = conn.getName(m.sender)
   try {
-  	
+
     let q = m.quoted ? m.quoted : m
     let mime = (q.msg || q).mimetype || q.mediaType || ''
     if (/webp|image|video/g.test(mime)) {
@@ -16,34 +20,34 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
       if (!img) throw `⚠️️ *_Responde a una imagen o video con ${usedPrefix + command}_*`
       let out
       try {
-        stiker = await sticker(img, false, global.packname, global.author)
+        stiker = await sticker(img, false, packname, author)
       } catch (e) {
         console.error(e)
       } finally {
-      await conn.sendNyanCat(m.chat, global.wait, adnyancat, adsticker, null, script, m) 
+        await conn.reply(m.chat, '⚔️ *Creando tu sticker...*', m)
         if (!stiker) {
           if (/webp/g.test(mime)) out = await webp2png(img)
           else if (/image/g.test(mime)) out = await uploadImage(img)
           else if (/video/g.test(mime)) out = await uploadFile(img)
           if (typeof out !== 'string') out = await uploadImage(img)
-          stiker = await sticker(false, out, global.packname, global.author)
+          stiker = await sticker(false, out, packname, author)
         }
       }
     } else if (args[0]) {
-      if (isUrl(args[0])) stiker = await sticker(false, args[0], global.packname, global.author)
+      if (isUrl(args[0])) stiker = await sticker(false, args[0], packname, author)
       else return m.reply('URL invalido')
     }
   } catch (e) {
     console.error(e)
     if (!stiker) stiker = e
   } finally {
-    if (stiker) conn.sendFile(m.chat, stiker, 'sticker.webp', '',m, true, { contextInfo: { 'forwardingScore': 200, 'isForwarded': false, externalAdReply:{ showAdAttribution: false, title: botname, body: `h`, mediaType: 2, sourceUrl: linkgc, thumbnail: miniurl}}}, { quoted: m })
+    if (stiker) conn.sendFile(m.chat, stiker, 'sticker.webp', '', m, true, { contextInfo: { 'forwardingScore': 200, 'isForwarded': false, externalAdReply: { showAdAttribution: false, title: '⚔️ Samurai Bot', body: 'Samurai 👑 - Sticker', mediaType: 2, sourceUrl: 'https://whatsapp.com/channel/0029Vb9a8znAu3aGrw1ZJ90V', thumbnail: null } } }, { quoted: m })
     else throw '⚠️ *_La conversión ha fallado, intenta enviar primero imagen/video/gif y luego responde con el comando._*'
   }
 }
 handler.help = ['sticker']
 handler.tags = ['sticker']
-handler.command = ['s', 'sticker', 'stiker'] 
+handler.command = ['s', 'sticker', 'stiker']
 
 export default handler
 
