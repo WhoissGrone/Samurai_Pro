@@ -1,6 +1,5 @@
 let handler = async (m, { conn }) => {
-  try { await m.react('⚔️') } catch {}
-  await conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n👑 *Creador:* Samurai\n🗡️ *Número:* wa.me/51916441521\n\n_Escribele para soporte, no spam._`, m)
+  await conn.reply(m.chat, `⚔️ *SAMURAI BOT*\n\n👑 *Creador:* Samurai\n📩 wa.me/51916441521`, m)
 }
 
 handler.help = ['creador']
