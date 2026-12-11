@@ -1,16 +1,43 @@
-let handler  = async (m, { conn, args, text }) => {
-if (!text) throw `*_⚠️ Ingrese el nombre que desea colocar al grupo._*`
-try {
-let text = args.join` `
-if(!args || !args[0]) {
-} else {
-conn.groupUpdateSubject(m.chat, text)}
-} catch (e) {
-throw '*_⚠️ No se pudo completar la acción por un error inesperado._*'
-}}
+let handler = async (m, { conn, args, text }) => {
+  if (!text) throw `
+⚔️ *SAMURAI BOT* ⚔️
+
+⚠️ *_Ingresa el nombre que deseas colocar al grupo, samurai._*
+
+┏━━━━⊜ *USO*
+┃⋄ .setname Samurai Dojo ⚔️
+┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━
+`.trim()
+
+  try {
+    let newName = args.join(' ')
+    await conn.groupUpdateSubject(m.chat, newName)
+
+    try { await m.react('⚔️') } catch {}
+
+    await conn.reply(m.chat, `
+⚔️ *SAMURAI BOT* ⚔️
+
+┏━━━━⊜ *NOMBRE ACTUALIZADO*
+┃⋄ 📛 Nuevo nombre: *${newName}*
+┃⋄ 🗡️ El dojo tiene nuevo nombre
+┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━
+`.trim(), m)
+
+  } catch (e) {
+    throw `
+⚔️ *SAMURAI BOT* ⚔️
+
+⚠️ *_No se pudo completar la acción, samurai._*
+`.trim()
+  }
+}
 handler.help = ['setname *<texto>*']
 handler.tags = ['group']
 handler.command = /^(setname)$/i
 handler.group = true
 handler.admin = true
+handler.botAdmin = true
+handler.register = false
+
 export default handler
