@@ -9,137 +9,74 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
   const head = `꒰⚔️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ꒰🗡️꒱\n\n꒰꒱ ${fecha}\n`
   const foot = `\n\n─── ꒰🗡️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ───\n꒰⚔️꒱ Número: +51 916 441 521`
 
-  const getLink = (data) => {
-    if (!data) return null
-    if (typeof data === 'string') return data.startsWith('http') ? data : null
-    return data.url || data.link || data.fileUrl || data.file || data.path ||
-           data.data?.url || data.data?.link || data.data?.fileUrl || data.data?.file ||
-           data.result?.url || data.result?.link || null
+  // Sube a Catbox - https://catbox.moe
+  const subirCatbox = async (buffer, filename) => {
+    let form = new FormData()
+    form.append('reqtype', 'fileupload')
+    form.append('fileToUpload', buffer, { filename })
+    let res = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form })
+    let txt = (await res.text()).trim()
+    if (!txt.startsWith('https://')) throw new Error('Catbox falló: ' + txt)
+    return txt
   }
 
-  // ✅ Verifica si el link SÍ es imagen/video y NO es la página principal
-  const linkSirve = async (url) => {
-    try {
-      let r = await fetch(url, { method: 'HEAD', redirect: 'manual' })
-      let ct = r.headers.get('content-type') || ''
-      // Si es text/html es la página principal, NO sirve
-      if (ct.includes('text/html')) return false
-      if (ct.startsWith('image/') || ct.startsWith('video/') || ct.startsWith('audio/') || ct.startsWith('application/')) return true
-      // Si da 200 y no es html, también sirve
-      if (r.status === 200) return true
-      return false
-    } catch { return false }
+  // Sube a 0x0.st - respaldo
+  const subir0x0 = async (buffer, filename) => {
+    let form = new FormData()
+    form.append('file', buffer, { filename })
+    let res = await fetch('https://0x0.st', { method: 'POST', body: form })
+    let txt = (await res.text()).trim()
+    if (!txt.startsWith('https://')) throw new Error('0x0 falló: ' + txt)
+    return txt
   }
 
-  const buscarLinkBueno = async (data, id) => {
-    let candidatos = []
-    let base = getLink(data)
-    if (base) candidatos.push(base)
-    if (id) {
-      // Todas las formas posibles que usa evogb
-      candidatos.push(
-        `https://files.evogb.win/${id}`,
-        `https://files.evogb.win/${id}.jpg`,
-        `https://evogb.win/files/${id}`,
-        `https://evogb.win/files/${id}.jpg`,
-        `https://evogb.win/file/${id}`,
-        `https://evogb.win/api/file/${id}`,
-        `https://evogb.win/api/files/${id}`,
-        `https://evogb.win/api/download/${id}`,
-        `https://evogb.win/${id}`
-      )
-      // Metadata por si ahí está el link real
-      try {
-        let r = await fetch(`https://evogb.win/api/metadata/${id}`)
-        let j = await r.json()
-        let l2 = getLink(j)
-        if (l2) candidatos.unshift(l2)
-        console.log('METADATA:', JSON.stringify(j))
-      } catch {}
-    }
-    console.log('CANDIDATOS:', candidatos)
-    for (let url of [...new Set(candidatos)]) {
-      if (await linkSirve(url)) return url
-    }
-    return null
-  }
-
-  const sendLinkOnly = async (data, id) => {
-    let link = await buscarLinkBueno(data, id)
-    if (!link) {
-      return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ Se subió pero ningún link abre la imagen\n꒰⚔️꒱ ID: ${id || '?'}\n\n꒰🗡️꒱ Respuesta API:\n${JSON.stringify(data).slice(0, 1000)}` + foot, m)
-    }
-    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link:\n${link}\n\n꒰🗡️꒱ ID: ${id || '—'}` + foot, m)
-  }
-
-  // ============ .tourl https://... ============
-  if (command === 'tourl') {
-    let urlMatch = (text || '').match(/https?:\/\/[^\s]+/i)
-    // Si respondiste a imagen con .tourl, pásalo a .upp
-    let q = m.quoted ? m.quoted : null
-    let mimeQ = q ? ((q.msg || q).mimetype || q.mimetype || '') : ''
-    if (!urlMatch && q && mimeQ) {
-      command = 'upp' // cae abajo a subir archivo
-    } else if (!urlMatch) {
-      await react('⚔️')
-      return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ USO ───\n\n꒰🗡️꒱ Responde a una imagen con *${usedPrefix}tourl*\n꒰🗡️꒱ O usa: *${usedPrefix}tourl https://tu-imagen.jpg*` + foot, m)
-    } else {
-      try {
-        await react('⚔️')
-        await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo tu link...\n꒰⚔️꒱ Espera un momento` + foot, m)
-        let res = await fetch('https://evogb.win/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: urlMatch[0], author: 'SamuraiBot' })
-        })
-        let data = await res.json()
-        console.log(data)
-        await sendLinkOnly(data, data.id || data.data?.id)
-        await react('⚔️')
-      } catch (e) {
-        await react('⚔️')
-        await conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ ERROR ───\n\n꒰🗡️꒱ Error: ${e.message}` + foot, m)
-      }
-      return
+  const subir = async (buffer, filename) => {
+    try { return await subirCatbox(buffer, filename) } catch (e1) {
+      console.log('Catbox falló, intento 0x0:', e1.message)
+      return await subir0x0(buffer, filename)
     }
   }
 
-  // ============ .upp responde a archivo ============
-  if (command === 'upp' || command === 'tourl') {
-    let q = m.quoted ? m.quoted : m
-    let mime = (q.msg || q).mimetype || q.mimetype || ''
-    if (!mime) {
-      await react('⚔️')
-      return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ USO ───\n\n꒰🗡️꒱ Responde a una imagen / video / archivo con *${usedPrefix}upp*` + foot, m)
-    }
-    try {
-      await react('⚔️')
-      await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo tu archivo...\n꒰⚔️꒱ Espera un momento` + foot, m)
-      let media = await q.download()
+  try { await react('⚔️') } catch {}
+
+  let q = m.quoted ? m.quoted : null
+  let mime = q ? ((q.msg || q).mimetype || q.mimetype || '') : ''
+  let urlMatch = (text || '').match(/https?:\/\/[^\s]+/i)
+
+  if (!q && !urlMatch) {
+    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ USO ───\n\n꒰🗡️꒱ Responde a una imagen con *${usedPrefix}tourl*\n꒰🗡️꒱ O usa: *${usedPrefix}tourl https://tu-imagen.jpg*` + foot, m)
+  }
+
+  try {
+    await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo...\n꒰⚔️꒱ Espera un momento` + foot, m)
+    let buffer, filename
+
+    if (q && mime) {
+      // Respondiste a imagen / video / sticker / audio
+      buffer = await q.download()
       let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
-      let form = new FormData()
-      form.append('file', media, { filename: `samurai-${Date.now()}.${ext}`, contentType: mime })
-      form.append('author', 'SamuraiBot')
-
-      let res = await fetch('https://evogb.win/api/upload', {
-        method: 'POST',
-        headers: form.getHeaders(),
-        body: form
-      })
-      let data = await res.json()
-      console.log(data)
-      await sendLinkOnly(data, data.id || data.data?.id)
-      await react('⚔️')
-    } catch (e) {
-      console.error(e)
-      await react('⚔️')
-      await conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ ERROR ───\n\n꒰🗡️꒱ Error: ${e.message}` + foot, m)
+      if (ext === 'jpeg') ext = 'jpg'
+      filename = `samurai-${Date.now()}.${ext}`
+    } else {
+      // Pusiste un link
+      let r = await fetch(urlMatch[0])
+      buffer = Buffer.from(await r.arrayBuffer())
+      let ext = urlMatch[0].split('.').pop().split('?')[0] || 'jpg'
+      if (ext.length > 5) ext = 'jpg'
+      filename = `samurai-${Date.now()}.${ext}`
     }
-    return
+
+    let link = await subir(buffer, filename)
+
+    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link:\n${link}` + foot, m)
+
+  } catch (e) {
+    console.error(e)
+    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ ERROR ───\n\n꒰🗡️꒱ Error: ${e.message}` + foot, m)
   }
 }
 
-handler.help = ['upp', 'tourl <url>']
+handler.help = ['tourl', 'upp']
 handler.tags = ['tools']
-handler.command = /^(upp|tourl)$/i
+handler.command = /^(tourl|upp)$/i
 export default handler
