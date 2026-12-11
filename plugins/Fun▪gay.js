@@ -9,6 +9,5 @@ let handler = async (m, { conn }) => {
 handler.help = ['gay *@user*']
 handler.tags = ['fun']
 handler.command = ['gay'] 
-handler.register = true
 
 export default handler
