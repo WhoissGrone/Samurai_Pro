@@ -23,22 +23,12 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     } catch { return null }
   }
 
-  const sendPreview = async (link, id, mime = '') => {
+  // ✅ SOLO TEXTO, SIN REENVIAR LA IMAGEN
+  const sendLinkOnly = async (link, id) => {
     if (!link && id) link = await getLinkById(id)
     if (!link) return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ Se subió pero no me dio link\n꒰⚔️꒱ ID: ${id || '?'}` + foot, m)
-    let caption = head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link: ${link}\n꒰🗡️꒱ ID: ${id || '—'}` + foot
-    try {
-      if (mime.startsWith('video')) {
-        await conn.sendMessage(m.chat, { video: { url: link }, caption }, { quoted: m })
-      } else if (mime.startsWith('audio')) {
-        await conn.sendMessage(m.chat, { audio: { url: link }, mimetype: mime }, { quoted: m })
-        await conn.reply(m.chat, caption, m)
-      } else {
-        await conn.sendMessage(m.chat, { image: { url: link }, caption }, { quoted: m })
-      }
-    } catch {
-      await conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link: ${link}` + foot, m)
-    }
+    let txt = head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link:\n${link}\n\n꒰🗡️꒱ ID: ${id || '—'}` + foot
+    await conn.reply(m.chat, txt, m)
   }
 
   // ============ .tourl https://... ============
@@ -52,8 +42,6 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
       await react('⚔️')
       await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo tu link...\n꒰⚔️꒱ Espera un momento` + foot, m)
       let url = urlMatch[0]
-      // Adivinar tipo por extensión para la vista previa
-      let mimeGuess = /\.mp4|\.mov|\.mkv/i.test(url) ? 'video/mp4' : /\.mp3|\.ogg|\.wav|\.m4a/i.test(url) ? 'audio/mpeg' : 'image/jpeg'
       let res = await fetch('https://evogb.win/api/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -61,7 +49,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
       })
       let data = await res.json()
       console.log(data)
-      await sendPreview(getLink(data), data.id || data.data?.id, mimeGuess)
+      await sendLinkOnly(getLink(data), data.id || data.data?.id)
       await react('⚔️')
     } catch (e) {
       await react('⚔️')
@@ -70,7 +58,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     return
   }
 
-  // ============ .upp responde a archivo ============
+  // ============ .upp responde a imagen ============
   if (command === 'upp') {
     let q = m.quoted ? m.quoted : m
     let mime = (q.msg || q).mimetype || q.mimetype || ''
@@ -80,6 +68,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     }
     try {
       await react('⚔️')
+      await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo tu imagen...\n꒰⚔️꒱ Espera un momento` + foot, m)
       let media = await q.download()
       let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
       let form = new FormData()
@@ -93,7 +82,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
       })
       let data = await res.json()
       console.log(data)
-      await sendPreview(getLink(data), data.id || data.data?.id, mime)
+      await sendLinkOnly(getLink(data), data.id || data.data?.id)
       await react('⚔️')
     } catch (e) {
       console.error(e)
