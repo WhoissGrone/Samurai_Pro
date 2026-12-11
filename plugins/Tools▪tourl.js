@@ -9,32 +9,60 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
   const head = `꒰⚔️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ꒰🗡️꒱\n\n꒰꒱ ${fecha}\n`
   const foot = `\n\n─── ꒰🗡️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ───\n꒰⚔️꒱ Número: +51 916 441 521`
 
-  // Sube a Catbox - https://catbox.moe
+  // 1️⃣ CATBOX - con headers arreglados
   const subirCatbox = async (buffer, filename) => {
     let form = new FormData()
     form.append('reqtype', 'fileupload')
     form.append('fileToUpload', buffer, { filename })
-    let res = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form })
+    let res = await fetch('https://catbox.moe/user/api.php', {
+      method: 'POST',
+      headers: form.getHeaders(),
+      body: form
+    })
     let txt = (await res.text()).trim()
-    if (!txt.startsWith('https://')) throw new Error('Catbox falló: ' + txt)
+    console.log('CATBOX:', txt)
+    if (!txt.startsWith('https://')) throw new Error('Catbox: ' + txt)
     return txt
   }
 
-  // Sube a 0x0.st - respaldo
-  const subir0x0 = async (buffer, filename) => {
+  // 2️⃣ TMPFILES - respaldo que sí está activo
+  const subirTmpfiles = async (buffer, filename) => {
     let form = new FormData()
     form.append('file', buffer, { filename })
-    let res = await fetch('https://0x0.st', { method: 'POST', body: form })
-    let txt = (await res.text()).trim()
-    if (!txt.startsWith('https://')) throw new Error('0x0 falló: ' + txt)
-    return txt
+    let res = await fetch('https://tmpfiles.org/api/v1/upload', {
+      method: 'POST',
+      headers: form.getHeaders(),
+      body: form
+    })
+    let j = await res.json()
+    console.log('TMPFILES:', JSON.stringify(j))
+    let url = j?.data?.url
+    if (!url) throw new Error('Tmpfiles: ' + JSON.stringify(j))
+    return url
+  }
+
+  // 3️⃣ UGUU - tercer respaldo
+  const subirUguu = async (buffer, filename) => {
+    let form = new FormData()
+    form.append('files[]', buffer, { filename })
+    let res = await fetch('https://uguu.se/upload.php', {
+      method: 'POST',
+      headers: form.getHeaders(),
+      body: form
+    })
+    let j = await res.json()
+    console.log('UGUU:', JSON.stringify(j))
+    let url = j?.files?.[0]?.url
+    if (!url) throw new Error('Uguu: ' + JSON.stringify(j))
+    return url
   }
 
   const subir = async (buffer, filename) => {
-    try { return await subirCatbox(buffer, filename) } catch (e1) {
-      console.log('Catbox falló, intento 0x0:', e1.message)
-      return await subir0x0(buffer, filename)
+    let errores = []
+    for (let fn of [subirCatbox, subirTmpfiles, subirUguu]) {
+      try { return await fn(buffer, filename) } catch (e) { errores.push(e.message) }
     }
+    throw new Error(errores.join(' | '))
   }
 
   try { await react('⚔️') } catch {}
@@ -52,13 +80,11 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     let buffer, filename
 
     if (q && mime) {
-      // Respondiste a imagen / video / sticker / audio
       buffer = await q.download()
       let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
       if (ext === 'jpeg') ext = 'jpg'
       filename = `samurai-${Date.now()}.${ext}`
     } else {
-      // Pusiste un link
       let r = await fetch(urlMatch[0])
       buffer = Buffer.from(await r.arrayBuffer())
       let ext = urlMatch[0].split('.').pop().split('?')[0] || 'jpg'
