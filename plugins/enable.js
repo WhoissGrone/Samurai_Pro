@@ -83,9 +83,8 @@ const chatops = `━━◌*̥₊「 1 」₊*̥◌━━
 *Ejemplo:* ${usedPrefix + command} gconly\n
 `
 
-
 const listMessage = `≡ Lista de Opciones\n
-┏━⊜「 *📒LISTA* 」
+┏━⊜「 *⚔️ LISTA - SAMURAI BOT* 」
 ┃⋄ welcome 
 ┃⋄ public 
 ┃⋄ chatbot 
@@ -107,7 +106,6 @@ const listMessage = `≡ Lista de Opciones\n
 ┃⋄ onlypv
 ┃⋄ onlygp
 ┗━━━━━━⬣`
-
 
   let isEnable = /true|enable|(turn)?on|1|activar/i.test(command)
   let user = global.db.data.users[m.sender]
@@ -159,18 +157,9 @@ const listMessage = `≡ Lista de Opciones\n
       }
       chat.delete = !isEnable
       break
-    // case 'autodelvn':
-    //   if (m.isGroup) {
-    //     if (!(isAdmin || isOwner)) {
-    //       global.dfail('admin', m, conn)
-    //       throw false
-    //     }
-    //   }
-    //   chat.autodelvn = isEnable
-    //   break
     case 'document':
     if (m.isGroup) {
-        if (!(isAdmin || isOwner)) return dfail('admin', m, conn)
+        if (!(isAdmin || isOwner)) return global.dfail('admin', m, conn)
       }
     chat.useDocument = isEnable
     break
@@ -192,7 +181,7 @@ const listMessage = `≡ Lista de Opciones\n
       }
       chat.antiLink = isEnable
       break
-      
+
 case 'antiviewonce':
 if (m.isGroup) {
 if (!(isAdmin || isOwner)) {
@@ -210,7 +199,7 @@ throw false
 }}
 chat.autosticker = isEnable          
 break
-      
+
 case 'chatbot':
 if (m.isGroup) {
 if (!(isAdmin || isOwner)) {
@@ -260,7 +249,7 @@ throw false
 }
 chat.antiRaid = isEnable
 break
-      
+
 case 'nsfw':
 case '+18':
 if (m.isGroup) {
@@ -288,7 +277,7 @@ throw false
 }
 bot.antiPrivate = isEnable
 break
-    
+
      case 'toxic':
        if (m.isGroup) {
          if (!(isAdmin || isOwner)) {
@@ -369,22 +358,39 @@ break
       global.opts['swonly'] = isEnable
       break
     default:
-      if (!/[01]/.test(command)) return m.ftext(listMessage)
+      if (!/[01]/.test(command)) return await conn.reply(m.chat, listMessage, m)
       throw false
   }
-  await conn.sendNyanCat(
-    m.chat,
-    `⊜ *OPCIONES*
 
-  ⤿ 🥗 *Tipo:* ${type} 
-  ⤿ 🫐 *Estado:* ${isEnable ? 'Activo ✅' : 'Desactivado 🔴'}
-  ⤿ 🪷 *Para:* ${isAll ? 'Este bot' : isUser ? '' : 'Este chat'}`,
-await (await fetch('https://telegra.ph/file/079bb1a5c0b15a834925b.jpg')).buffer(),
-    botname,
-    null,
-    script,
-    m
-  );
+  // ⚔️ SAMURAI BOT - Envío seguro, sin sendNyanCat
+  let txt = `⊜ *OPCIONES - ⚔️ SAMURAI BOT*
+
+  ⤿ ⚔️ *Tipo:* ${type} 
+  ⤿ 🗡️ *Estado:* ${isEnable ? 'Activo ✅' : 'Desactivado 🔴'}
+  ⤿ 🛡️ *Para:* ${isAll ? 'Este bot' : isUser ? 'Este usuario' : 'Este chat'}`
+
+  try { await m.react(isEnable ? '⚔️' : '🔴') } catch {}
+
+  try {
+    let thumb = null
+    try { thumb = await (await fetch('https://telegra.ph/file/079bb1a5c0b15a834925b.jpg')).buffer() } catch {}
+    await conn.sendMessage(m.chat, {
+      text: txt,
+      contextInfo: {
+        externalAdReply: {
+          title: '⚔️ Samurai Bot',
+          body: 'Samurai Bot - Opciones del grupo',
+          thumbnail: thumb,
+          thumbnailUrl: 'https://telegra.ph/file/079bb1a5c0b15a834925b.jpg',
+          sourceUrl: 'https://chat.whatsapp.com/IVgxD0TWWuSA0lVoexudIS',
+          mediaType: 1,
+          renderLargerThumbnail: true
+        }
+      }
+    }, { quoted: m })
+  } catch {
+    await conn.reply(m.chat, txt, m)
+  }
 }
 handler.help = ['en', 'dis'].map(v => v + 'able *<opcion>*')
 handler.tags = ['nable']
