@@ -7,13 +7,11 @@ async function stellarUpscale(buffer, scale, key) {
   let form = new FormData()
   form.append('file', buffer, { filename: `upscale-${scale}.jpg`, contentType: 'image/jpeg' })
   let url = `https://api.stellarwa.xyz/tools/upscale?method=local&scale=${scale}&key=${key}`
-
-  let { data, headers } = await axios.post(url, form, {
+  let { data } = await axios.post(url, form, {
     headers: form.getHeaders(),
     responseType: 'arraybuffer',
     timeout: 180000
   })
-
   let str = data.toString('utf8').slice(0, 500)
   if (str.trim().startsWith('{')) {
     try {
@@ -46,7 +44,7 @@ let handler = async (m, { conn, usedPrefix }) => {
     let media = await q.download()
 
     let isHeavy = media.length > 2500000
-    let statusMsg = await conn.sendMessage(m.chat, { text: head + `\n┃⋄ ${isHeavy ? 'PASO 1/1' : 'PASO 1/2'}\n┃⋄ ${isHeavy ? 'Imagen pesada, hago solo 1 paso x2 para no tardar...' : 'Mejorando a x2...'}` + foot }, { quoted: m })
+    let statusMsg = await conn.sendMessage(m.chat, { text: head + `\n┃⋄ ${isHeavy ? 'PASO 1/1' : 'PASO 1/2'}\n┃⋄ ${isHeavy ? 'Imagen pesada, hago solo 1 paso x2...' : 'Mejorando a x2...'}` + foot }, { quoted: m })
 
     let firstHD = await stellarUpscale(media, 2, key)
 
@@ -58,8 +56,11 @@ let handler = async (m, { conn, usedPrefix }) => {
       finalHD = await stellarUpscale(firstHD, 2, key)
     }
 
-    await conn.sendFile(m.chat, finalHD, isHeavy ? 'hd-x2.jpg' : 'hd-x4.jpg', 
-head + `\n┃⋄ ✅ *${isHeavy ? 'HD x2 completado' : 'HD x4 completado'}* ⚔️\n┃⋄ ${isHeavy ? '1 paso x2 - imagen pesada' : 'x2 → x4 automático'}\n┃⋄ ⚔️ Stellar API` + foot, m)
+    // ✅ FIX ENOENT - No usamos sendFile, mandamos el buffer directo
+    await conn.sendMessage(m.chat, {
+      image: finalHD,
+      caption: head + `\n┃⋄ ✅ *${isHeavy ? 'HD x2 completado' : 'HD x4 completado'}* ⚔️\n┃⋄ ${isHeavy ? '1 paso x2 - imagen pesada' : 'x2 → x4 automático'}\n┃⋄ ⚔️ Stellar API` + foot
+    }, { quoted: m })
 
     await conn.sendMessage(m.chat, { react: { text: '⚔️', key: m.key } })
 
