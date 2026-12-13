@@ -1,69 +1,108 @@
+import fetch from 'node-fetch'
+import FormData from 'form-data'
 import moment from 'moment-timezone'
 moment.locale('es')
 
-let handler = async (m, { conn, text, usedPrefix }) => {
+let handler = async (m, { conn, text, usedPrefix, command }) => {
   const fecha = moment.tz('America/Lima').format('DD/MM/YYYY hh:mm:ss a')
   const react = async (t) => { try { await conn.sendMessage(m.chat, { react: { text: t, key: m.key } }) } catch {} }
-  const head = `꒰⚔️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ꒰🗡️꒱\n\n꒰꒱ ${fecha}\n`
-  const foot = `\n\n─── ꒰🗡️꒱ 𝗦𝗔𝗠𝗨𝗥𝗔𝗜 𝗕𝗢𝗧 ───\n꒰⚔️꒱ Número: +51 916 441 521`
+  const head = `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *TOURL*\n┃⋄ 🕒 ${fecha}\n`
+  const foot = `\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━\n⚔️ Número: +51 916 441 521`
 
-  try { await react('⚔️') } catch {}
-
-  let q = m.quoted ? m.quoted : null
-  let mime = q ? ((q.msg || q).mimetype || q.mimetype || '') : ''
-  let urlMatch = (text || '').match(/https?:\/\/[^\s]+/i)
-
-  if (!q && !urlMatch) {
-    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ USO ───\n\n꒰🗡️꒱ Responde a una imagen con *${usedPrefix}tourl*\n꒰🗡️꒱ O usa: *${usedPrefix}tourl https://tu-imagen.jpg*` + foot, m)
+  const getLink = (data) => {
+    if (!data) return null
+    if (typeof data === 'string') return data.startsWith('http') ? data : null
+    return data.url || data.link || data.result?.url || data.data?.url || data.data?.link || data.result || null
   }
 
-  try {
-    await conn.reply(m.chat, head + `\n꒰🗡️꒱ Subiendo a Catbox...\n꒰⚔️꒱ Espera un momento` + foot, m)
-    let buffer, filename, fileType
+  const getLinkById = async (id) => {
+    try {
+      let r = await fetch(`https://evogb.win/api/metadata/${id}`)
+      let j = await r.json()
+      return getLink(j) || j.url || j.file || j.data?.url || null
+    } catch { return null }
+  }
 
-    if (q && mime) {
-      buffer = await q.download()
-      let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
-      if (ext === 'jpeg') ext = 'jpg'
-      filename = `samurai-${Date.now()}.${ext}`
-      fileType = mime
-    } else {
-      let r = await fetch(urlMatch[0], { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36' } })
-      buffer = Buffer.from(await r.arrayBuffer())
-      let ext = urlMatch[0].split('.').pop().split('?')[0] || 'jpg'
-      if (ext.length > 5) ext = 'jpg'
-      filename = `samurai-${Date.now()}.${ext}`
-      fileType = 'image/jpeg'
+  const sendPreview = async (link, id, mime = '') => {
+    if (!link && id) link = await getLinkById(id)
+    if (!link) return conn.reply(m.chat, head + `\n┃⋄ ⚠️ Se subió pero no me dio link\n┃⋄ 🆔 ID: ${id || '?'}` + foot, m)
+    let caption = head + `\n┃⋄ ✅ *Subido con éxito*\n┃\n┃⋄ 🔗 Link: ${link}\n┃⋄ 🆔 ID: ${id || '—'}` + foot
+    try {
+      if (mime.startsWith('video')) {
+        await conn.sendMessage(m.chat, { video: { url: link }, caption }, { quoted: m })
+      } else if (mime.startsWith('audio')) {
+        await conn.sendMessage(m.chat, { audio: { url: link }, mimetype: mime, caption }, { quoted: m })
+      } else {
+        await conn.sendMessage(m.chat, { image: { url: link }, caption }, { quoted: m })
+      }
+    } catch {
+      await conn.reply(m.chat, head + `\n┃⋄ ✅ *Subido con éxito*\n┃⋄ 🔗 Link: ${link}` + foot, m)
     }
+  }
 
-    // ✅ FormData NATIVO + Blob + User-Agent de navegador
-    // Así Catbox te reconoce como uploader válido, no como bot de Node
-    let form = new FormData()
-    form.append('reqtype', 'fileupload')
-    form.append('userhash', '')
-    form.append('fileToUpload', new Blob([buffer], { type: fileType }), filename)
+  // ============ .tourl https://... ============
+  if (command === 'tourl') {
+    let urlMatch = (text || '').match(/https?:\/\/[^\s]+/i)
+    if (!urlMatch) {
+      await react('⚔️')
+      return conn.reply(m.chat, head + `\n┃⋄ ⚠️ Usa: *${usedPrefix}tourl https://tu-imagen.jpg*` + foot, m)
+    }
+    try {
+      await react('⚔️')
+      await conn.reply(m.chat, head + `\n┃⋄ ⏳ Subiendo tu link...\n┃⋄ ⚔️ Espera un momento` + foot, m)
+      let url = urlMatch[0]
+      let mimeGuess = /\.mp4|\.mov|\.mkv/i.test(url) ? 'video/mp4' : /\.mp3|\.ogg|\.wav|\.m4a/i.test(url) ? 'audio/mpeg' : 'image/jpeg'
+      let res = await fetch('https://evogb.win/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, author: 'Samurai' })
+      })
+      let data = await res.json()
+      console.log(data)
+      await sendPreview(getLink(data), data.id || data.data?.id, mimeGuess)
+      await react('⚔️')
+    } catch (e) {
+      await react('⚔️')
+      await conn.reply(m.chat, head + `\n┃⋄ ❌ Error: ${e.message}` + foot, m)
+    }
+    return
+  }
 
-    let res = await fetch('https://catbox.moe/user/api.php', {
-      method: 'POST',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
-        'Referer': 'https://catbox.moe/',
-        'Origin': 'https://catbox.moe'
-      },
-      body: form
-    })
-    let link = (await res.text()).trim()
-    console.log('CATBOX:', link)
-    if (!link.startsWith('https://')) throw new Error(link)
+  // ============ .upp responde a archivo ============
+  if (command === 'upp') {
+    let q = m.quoted ? m.quoted : m
+    let mime = (q.msg || q).mimetype || q.mimetype || ''
+    if (!mime) {
+      await react('⚔️')
+      return conn.reply(m.chat, head + `\n┃⋄ ⚠️ Responde a una imagen / video / archivo con *${usedPrefix}upp*` + foot, m)
+    }
+    try {
+      await react('⚔️')
+      let media = await q.download()
+      let ext = mime.split('/')[1]?.split(';')[0] || 'jpg'
+      let form = new FormData()
+      form.append('file', media, { filename: `samurai-${Date.now()}.${ext}`, contentType: mime })
+      form.append('author', 'Samurai')
 
-    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ SUBIDO ───\n\n꒰🗡️꒱ *Subido con éxito*\n\n꒰⚔️꒱ Link:\n${link}\n\n꒰🗡️꒱ ✅ Permanente, no caduca` + foot, m)
-
-  } catch (e) {
-    return conn.reply(m.chat, head + `\n─── ꒰⚔️꒱ ERROR ───\n\n꒰🗡️꒱ Error: ${e.message}` + foot, m)
+      let res = await fetch('https://evogb.win/api/upload', {
+        method: 'POST',
+        headers: form.getHeaders(),
+        body: form
+      })
+      let data = await res.json()
+      console.log(data)
+      await sendPreview(getLink(data), data.id || data.data?.id, mime)
+      await react('⚔️')
+    } catch (e) {
+      console.error(e)
+      await react('⚔️')
+      await conn.reply(m.chat, head + `\n┃⋄ ❌ Error: ${e.message}` + foot, m)
+    }
+    return
   }
 }
 
-handler.help = ['tourl', 'upp']
+handler.help = ['upp', 'tourl <url>']
 handler.tags = ['tools']
-handler.command = /^(tourl|upp)$/i
+handler.command = /^(upp|tourl)$/i
 export default handler
