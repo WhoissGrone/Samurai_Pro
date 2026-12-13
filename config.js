@@ -61,7 +61,7 @@ global.wait = '⏳Aɢᴜᴀʀᴅᴇ ᴜɴ ᴍᴏᴍᴇɴᴛᴏ... ⚔️⏳'
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑰𝑴𝑨́𝑮𝑬𝑵𝑬𝑺◞ • ⚔️ - SOLO 1 LINK PARA TODO
 // 👇 CAMBIA ESTE LINK Y CAMBIA TODAS LAS FOTOS
-global.imgLink = 'https://i.imgur.com/2xW3yXz.jpeg'
+global.imgLink = 'https://files.evogb.win/Tgp9IC.jpg'
 
 global.imgmenu = global.imgLink
 global.imgfgif = global.imgLink
