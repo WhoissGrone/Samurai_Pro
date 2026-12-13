@@ -2,7 +2,7 @@ import fetch from 'node-fetch'
 import axios from 'axios'
 import yts from 'yt-search'
 
-const APIKEY = 'peoyectsV2'
+const APIKEY = 'proyectsV2'
 const BASE = 'https://api.stellarwa.xyz'
 
 const getAPI = async (path, params = {}) => {
