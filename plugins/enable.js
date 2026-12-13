@@ -1,34 +1,83 @@
-let handler = async (m, { conn, command, text, args, usedPrefix }) => {
+let handler = async (m, { conn, usedPrefix, command }) => {
   const head = `⚔️ *SAMURAI BOT* ⚔️\n\n`
   const footer = `\n\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`
-
-  // Lista de funciones que se pueden activar
-  const funcs = ['autosticker']
 
   let chat = global.db.data.chats[m.chat]
   if (!chat) chat = global.db.data.chats[m.chat] = {}
 
-  // .on / .off sin nada = muestra lista
-  if (!text) {
-    let msg = `${head}┏━━━━⊜ *FUNCIONES*\n`
+  // ═══════════ LISTA DE FUNCIONES ═══════════
+  const funcs = [
+    { id: 'welcome', name: '👋 Welcome', desc: 'Bienvenida / Despedida' },
+    { id: 'antiver', name: '👁️ Antiver', desc: 'Ver una vez / Ver una vez 2' },
+    { id: 'autosticker', name: '🎨 Autosticker', desc: 'Foto/Video 7s = Sticker' },
+    { id: 'antifakes', name: '🚫 Antifakes', desc: 'Saca números raros / fakes' },
+  ]
+
+  // ═══════════ .on SIN NADA = MUESTRA BOTONES ═══════════
+  if (!m.text || !m.text.split(' ')[1]) {
+    let txt = `${head}┏━━━━⊜ *CONFIGURACIÓN*\n`
     for (let f of funcs) {
-      let estado = chat[f] ? '✅ ON' : '❌ OFF'
-      msg += `┃⋄ ${estado} - ${f}\n`
+      let estado = chat[f.id] ? '✅ ON' : '❌ OFF'
+      txt += `┃⋄ ${estado} - ${f.name}\n┃⋄ ${f.desc}\n┃\n`
     }
-    msg += `┃\n┃⋄ Para activar:\n┃⋄ ${usedPrefix}on autosticker\n┃⋄ ${usedPrefix}off autosticker\n${footer}`
-    return conn.reply(m.chat, msg, m)
+    txt += `┃⋄ Toca un botón para activar / desactivar\n${footer}`
+
+    let buttons = funcs.map(f => {
+      let isOn = chat[f.id]
+      return {
+        buttonId: `${usedPrefix}${isOn ? 'off' : 'on'} ${f.id}`,
+        buttonText: { displayText: `${isOn ? '❌ Apagar' : '✅ Activar'} ${f.name}` },
+        type: 1
+      }
+    })
+
+    // Botón extra para ver todo
+    buttons.push({
+      buttonId: `${usedPrefix}menu`,
+      buttonText: { displayText: '📋 Menú' },
+      type: 1
+    })
+
+    return await conn.sendMessage(m.chat, {
+      text: txt,
+      footer: 'Samurai Bot ⚔️',
+      buttons,
+      headerType: 1
+    }, { quoted: m })
   }
 
-  let feature = text.toLowerCase().trim().split(' ')[0]
-  if (!funcs.includes(feature)) return conn.reply(m.chat, `${head}┏━━━━⊜ *ERROR*\n┃⋄ ⚠️ Función "${feature}" no existe\n┃⋄ Disponibles: ${funcs.join(', ')}\n${footer}`, m)
+  // ═══════════ .on <funcion> / .off <funcion> ═══════════
+  let feature = m.text.split(' ')[1]?.toLowerCase().trim()
+  let found = funcs.find(f => f.id === feature)
 
-  let isOn = command === 'on' || command === 'enable' || command === 'activar'
+  if (!found) {
+    return conn.reply(m.chat, `${head}┏━━━━⊜ *ERROR*\n┃⋄ ⚠️ Función "${feature}" no existe\n┃⋄ Usa: ${usedPrefix}on para ver la lista\n${footer}`, m)
+  }
+
+  let isOn = ['on', 'enable', 'activar'].includes(command)
   chat[feature] = isOn
 
-  return conn.reply(m.chat, `${head}┏━━━━⊜ *${feature.toUpperCase()}*\n┃⋄ ${isOn ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┃⋄ ${isOn ? 'Ahora todo foto/video se hará sticker' : 'Ya no se harán stickers automáticos'}\n${footer}`, m)
+  // Después de activar/desactivar, vuelve a mostrar los botones actualizados
+  let txt2 = `${head}┏━━━━⊜ *${found.name.toUpperCase()}*\n┃⋄ ${isOn ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┃⋄ ${found.desc}\n┃\n┃⋄ Toca otro botón si quieres cambiar otra cosa\n${footer}`
+
+  let buttons2 = funcs.map(f => {
+    let on = chat[f.id]
+    return {
+      buttonId: `${usedPrefix}${on ? 'off' : 'on'} ${f.id}`,
+      buttonText: { displayText: `${on ? '❌ Apagar' : '✅ Activar'} ${f.name}` },
+      type: 1
+    }
+  })
+
+  return await conn.sendMessage(m.chat, {
+    text: txt2,
+    footer: 'Samurai Bot ⚔️',
+    buttons: buttons2,
+    headerType: 1
+  }, { quoted: m })
 }
 
-handler.help = ['on <funcion>', 'off <funcion>']
+handler.help = ['on', 'off <funcion>']
 handler.tags = ['config']
 handler.command = /^(on|off|enable|disable|activar|desactivar)$/i
 handler.group = true
