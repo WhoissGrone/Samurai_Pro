@@ -2,10 +2,10 @@ import { watchFile, unwatchFile } from 'fs'
 import chalk from 'chalk'
 import { fileURLToPath } from 'url'
 import fs from 'fs' 
- 
-//• ↳ᏢϴΝ ᏞϴՏ ΝႮ́ᎷᎬᎡϴՏ ϘႮᎬ ϘႮᏆᎬᎡᎪՏ
+
+//• ↳ᏢϴΝ ᏞϴՏ ΝႮ́ᎷᎬᎡϴՏ ϘႮᏆᎬᎡᎪՏ
 global.owner = [
-  ['51916441521', '۪〬.࠭⤿ 👑 ⋅ Egoísta', true]
+  ['51916441521', '۪〬.࠭⤿ ⚔️ ⋅ Samurai', true]
 ]
 global.mods = [] 
 global.prems = [] 
@@ -15,7 +15,7 @@ global.APIs = { // API Prefix
   stellar: 'https://api.stellarwa.xyz'
 },
 global.APIKeys = { // APIKey Here
-  'https://api.stellarwa.xyz': 'Egoista-Stellar'
+  'https://api.stellarwa.xyz': 'proyectsV2'
 }
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
@@ -30,51 +30,52 @@ global.tiempo = d.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
-//• ↳ ◜𝑴𝑨𝑹𝑪𝑨𝑺 𝑫𝑬 𝑨𝑮𝑼𝑨◞ • 🍁
-global.ignyc = '\n💜◌*̥₊ EgoístaBot ◌❐👑༉\n❁ཻུ۪۪ ⎧ ୧ㅤ 𝘌𝘨𝘰í𝘴𝘵𝘢ㅤ👑⋅ ..⃗.\n' 
-global.wm = '\n💜◌*̥₊ EgoístaBot ◌❐👑༉\n❁ཻུ۪۪ ⎧ ୧ㅤ 𝘌𝘨𝘰í𝘴𝘵𝘢ㅤ👑⋅ ..⃗.\n' 
-global.botname = '💜◌*̥₊ EgoístaBot ◌❐👑༉'
-global.me = '❁ཻུ۪۪ ⎧ ୧ㅤ 𝘌𝘨𝘰í𝘴𝘵𝘢ㅤ👑⋅ ..⃗.'
+//• ↳ ◜𝑴𝑨𝑹𝑪𝑨𝑺 𝑫𝑬 𝑨𝑮𝑼𝑨◞ • ⚔️
+global.ignyc = '\n⚔️◌*̥₊ SamuraiBot ◌❐⚔️༉\n❁ཻུ۪۪ ⎧ ୧ㅤ 𝘚𝘢𝘮𝘶𝘳𝘢𝘪ㅤ⚔️⋅ ..⃗.\n' 
+global.wm = '\n⚔️◌*̥₊ SamuraiBot ◌❐⚔️༉\n❁ཻུ۪۪ ⎧ ୧ㅤ 𝘚𝘢𝘮𝘶𝘳𝘢𝘪ㅤ⚔️⋅ ..⃗.\n' 
+global.botname = '⚔️◌*̥₊ SamuraiBot ◌❐⚔️༉'
+global.me = '❁ཻུ۪۪ ⎧ ୧ㅤ 𝘚𝘢𝘮𝘶𝘳𝘢𝘪ㅤ⚔️⋅ ..⃗.'
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
-//• ↳ ◜𝑻𝑬𝑿𝑻𝑶𝑺◞ • 🥗
-global.adimagen = `🌅| Iᴍᴀ́ɢᴇɴᴇs Bʏ EgoístaBot👑` 
-global.adanime = `🌸| Aɴɪᴍᴇ Bʏ EgoístaBot👑` 
-global.adyoutube = `🍁| Dᴇsᴄᴀʀɢᴀs ᴅᴇ YᴏᴜTᴜʙᴇ👑` 
-global.adsticker = `🏞️| Sᴛɪᴄᴋᴇʀs Bʏ EgoístaBot👑` 
-global.addescargas = `📤| Dᴇsᴄᴀʀɢᴀs Bʏ Egoísta👑`
-global.adnsfw = `🔞| Nsғᴡ Bʏ EgoístaBot👑`
+//• ↳ ◜𝑻𝑬𝑿𝑻𝑶𝑺◞ • ⚔️
+global.adimagen = `⚔️| Iᴍᴀ́ɢᴇɴᴇs Bʏ SamuraiBot⚔️` 
+global.adanime = `🌸| Aɴɪᴍᴇ Bʏ SamuraiBot⚔️` 
+global.adyoutube = `⚔️| Dᴇsᴄᴀʀɢᴀs ᴅᴇ YᴏᴜTᴜʙᴇ⚔️` 
+global.adsticker = `🏞️| Sᴛɪᴄᴋᴇʀs Bʏ SamuraiBot⚔️` 
+global.addescargas = `📤| Dᴇsᴄᴀʀɢᴀs Bʏ Samurai⚔️`
+global.adnsfw = `🔞| Nsғᴡ Bʏ SamuraiBot⚔️`
  //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
- 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ 
-//• ↳ ◜𝑺𝑻𝑰𝑪𝑲𝑬𝑹𝑺◞ • 🍃
-global.packname = `handler.exe = {\n  message: {\n    creator: "Egoista",\n    botname: "EgoistaBot",\n    fecha: "${fecha}"\n         }\n     };`
-global.author = `E\nG\nO\nI\nS\nT\nA\n\n👑`
-//╰────────────────────╯	
-	
+//• ↳ ◜𝑺𝑻𝑰𝑪𝑲𝑬𝑹𝑺◞ • ⚔️
+global.packname = `handler.exe = {\n  message: {\n    creator: "Samurai",\n    botname: "SamuraiBot",\n    fecha: "${fecha}"\n         }\n     };`
+global.author = `S\nA\nM\nU\nR\nA\nI\n\n⚔️`
+//╰────────────────────╯        
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑴𝑺𝑮 𝑫𝑬 𝑬𝑺𝑷𝑬𝑹𝑨◞ • 🈸
-global.wait = '⏳Aɢᴜᴀʀᴅᴇ ᴜɴ ᴍᴏᴍᴇɴᴛᴏ... 💜⏳'
+global.wait = '⏳Aɢᴜᴀʀᴅᴇ ᴜɴ ᴍᴏᴍᴇɴᴛᴏ... ⚔️⏳'
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
-//• ↳ ◜𝑰𝑴𝑨́𝑮𝑬𝑵𝑬𝑺◞ • 🌇
-global.imgmenu = fs.readFileSync('./storage/image/nyanbot.jpg')
-global.imgfgif = fs.readFileSync('./storage/image/fgif.jpg')
-global.catalogo = fs.readFileSync('./storage/image/catalogo.png')
-global.miniurl = fs.readFileSync('./storage/image/nyanmini.jpg')
-global.nyanregis = fs.readFileSync('./storage/image/nyanregis.jpg')
-global.imginv = fs.readFileSync('./storage/image/inventario.jpg')
-global.imgshop = fs.readFileSync('./storage/image/shop.jpg')
-global.menugif = fs.readFileSync('./storage/mp4/menu.mp4')
-global.adnyancat = fs.readFileSync('./storage/image/adnyancat.jpg')
-global.verificado = fs.readFileSync('./storage/image/verificado.png')
-global.adnyancat18 = fs.readFileSync('./storage/image/nyancat+18.jpg')
-global.nyancaterror = fs.readFileSync('./storage/image/nyancaterror.jpg')
-global.ftextjpg = fs.readFileSync('./storage/image/ftextjpg.jpg')
+//• ↳ ◜𝑰𝑴𝑨́𝑮𝑬𝑵𝑬𝑺◞ • ⚔️ - SOLO 1 LINK PARA TODO
+// 👇 CAMBIA ESTE LINK Y CAMBIA TODAS LAS FOTOS
+global.imgLink = 'https://i.imgur.com/2xW3yXz.jpeg'
+
+global.imgmenu = global.imgLink
+global.imgfgif = global.imgLink
+global.catalogo = global.imgLink
+global.miniurl = global.imgLink
+global.nyanregis = global.imgLink
+global.imginv = global.imgLink
+global.imgshop = global.imgLink
+global.menugif = global.imgLink
+global.adnyancat = global.imgLink
+global.verificado = global.imgLink
+global.adnyancat18 = global.imgLink
+global.nyancaterror = global.imgLink
+global.ftextjpg = global.imgLink
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
@@ -119,13 +120,13 @@ global.fvideo = {key: { fromMe: false,participant: `0@s.whatsapp.net`, ...(false
 global.fgclink = {key: {participant: "0@s.whatsapp.net","remoteJid": "0@s.whatsapp.net"},"message": {"groupInviteMessage": {"groupJid": "6288213840883-1616169743@g.us","inviteCode": "m","groupName": "Alberto", "caption": `${botname}\n      ${me}`, 'jpegThumbnail': catalogo}} }
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑷𝑹𝑶𝑫𝑼𝑪𝑻𝑶 𝑽𝑬𝑹𝑰𝑭𝑰𝑪𝑨𝑫𝑶◞ • 🌺
-global.fproducto = { key: { fromMe: false, participant: `0@s.whatsapp.net`, ...(false ? { remoteJid: "17608914335@s.whatsapp.net" } : {}) }, message: { "productMessage": { "product": { "productImage":{ "mimetype": "image/jpeg", "jpegThumbnail": catalogo }, "title": `${botname}`, "description": "EgoistaBot-MD", "currencyCode": "USD", "priceAmount1000": "200000000", "retailerId": "Ghost", "productImageCount": 1 }, "businessOwnerJid": `0@s.whatsapp.net` }}}
+global.fproducto = { key: { fromMe: false, participant: `0@s.whatsapp.net`, ...(false ? { remoteJid: "17608914335@s.whatsapp.net" } : {}) }, message: { "productMessage": { "product": { "productImage":{ "mimetype": "image/jpeg", "jpegThumbnail": catalogo }, "title": `${botname}`, "description": "SamuraiBot-MD", "currencyCode": "USD", "priceAmount1000": "200000000", "retailerId": "Ghost", "productImageCount": 1 }, "businessOwnerJid": `0@s.whatsapp.net` }}}
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑳𝑰𝑽𝑬 𝑳𝑶𝑪𝑨𝑳𝑰𝒁𝑨𝑪𝑰𝑶́𝑵◞ • 🌺
 global.liveloc = { key: { fromMe: false, participant: `0@s.whatsapp.net`, ...(false  ? { remoteJid: "status@broadcast" } : {}) }, message: { "liveLocationMessage": { "caption":`${botname}`,"h": `${botname}`, 'jpegThumbnail': catalogo}}}
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑷𝑹𝑶𝑫𝑼𝑪𝑻𝑶 𝑽𝑬𝑹𝑰𝑭𝑰𝑪𝑨𝑫𝑶 2◞ • 🌺
-global.fproducto2 = { key: { fromMe: false, participant: `0@s.whatsapp.net`, ...(false ? { remoteJid: "status@broadcast" } : {})}, message: { "productMessage": { "product": { "productImage":{ "mimetype": "image/jpeg", "jpegThumbnail": catalogo }, "title": `${botname}`, "retailerId": "💜⸽⃕EgoístaBot - MD👑⃨፝⃕✰", "productImageCount": 1 }, "businessOwnerJid": `0@s.whatsapp.net` }}}
+global.fproducto2 = { key: { fromMe: false, participant: `0@s.whatsapp.net`, ...(false ? { remoteJid: "status@broadcast" } : {})}, message: { "productMessage": { "product": { "productImage":{ "mimetype": "image/jpeg", "jpegThumbnail": catalogo }, "title": `${botname}`, "retailerId": "⚔️⸽⃕SamuraiBot - MD⚔️⃨፝⃕✰", "productImageCount": 1 }, "businessOwnerJid": `0@s.whatsapp.net` }}}
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑽𝑰𝑬𝑾𝑶𝑵𝑪𝑬 𝑽𝑬𝑹𝑰𝑭𝑰𝑪𝑨𝑫𝑶◞ • 🌺
 global.fakevoimg = { key: { fromMe: false, participant: '0@s.whatsapp.net', remoteJid: 'status@broadcast' }, message: { imageMessage: { mimetype: 'image/jpeg', caption: botname, jpegThumbnail: catalogo, viewOnce: true }}}
@@ -155,7 +156,7 @@ global.fpoll = {"key": {"fromMe": false,"participant": "0@s.whatsapp.net","remot
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 //• ↳ ◜𝑨𝑫 𝑫𝑬 𝑮𝑹𝑼𝑷𝑶◞ • 🌄
-global.adgp = { contextInfo: { externalAdReply: { showAdAttribution: true, title: '💜⸽⃕EgoístaBot - MD👑⃨፝⃕✰', body: global.botname, sourceUrl: global.linkgc, thumbnail: miniurl }}}
+global.adgp = { contextInfo: { externalAdReply: { showAdAttribution: true, title: '⚔️⸽⃕SamuraiBot - MD⚔️⃨፝⃕✰', body: global.botname, sourceUrl: global.linkgc, thumbnail: miniurl }}}
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 //▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
@@ -214,6 +215,18 @@ global.rpg = {
     else return emot[results[0][0]]
   }
 }
+
+//▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+//• ↳ ◜𝑾𝑬𝑳𝑪𝑶𝑴𝑬 𝑺𝑨𝑴𝑼𝑹𝑨𝑰◞ • ⚔️
+global.welcome = '⚔️ *• BIENVENIDO SAMURAI •*\n*━━━━━━━━━━━━━━━━*\n\n⚔️ *• Nombre:* @user\n🌿 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n\n- *Bienvenido al dojo, recuerda leer las reglas* -'
+global.bye = '⚔️ *• UN SAMURAI SE RETIRA •*\n*━━━━━━━━━━━━━━━━*\n\n👋 *• Nombre:* @user\n🎋 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n\n- *Hasta pronto, que tu camino sea honorable* -'
+global.spromote = '*⎡ •⚔️ Nuevo Samurai Admin ⚔️• ⎦*\n*━━━━━━━━━━━━━━━━*\n⚔️ *• Nombre:* @user\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n*━━━━━━━━━━━━━━━━*'
+global.sdemote = '❏ ⚔️ *_@user ha dejado de ser Samurai Admin._*'
+global.sDesc = '❏ ⚔️ *_Se ha modificado la descripción del dojo._*\n\n*Nueva Descripción:* @desc'
+global.sSubject = '❏ ⚔️ *_Se ha modificado el nombre del dojo._*\n*Nuevo Nombre:* @subject'
+global.sIcon = '❏ ⚔️ *_Se ha cambiado la foto del dojo._*'
+global.sRevoke = '❏ ⚔️ *_Se ha actualizado el link del dojo._*\n*Link Nuevo:* @revoke'
+//▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
 let file = fileURLToPath(import.meta.url)
 watchFile(file, () => {
