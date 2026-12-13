@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from "file-type"
 import fetch from 'node-fetch'
 import axios from 'axios'
 
-const STELLAR_KEY = 'Egoista-Stellar'
+const STELLAR_KEY = 'proyectsV2'
 
 async function myCloud(content) {
   const ft = await fileTypeFromBuffer(content)
