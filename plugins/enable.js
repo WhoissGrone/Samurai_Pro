@@ -1,27 +1,44 @@
-let handler = async (m, { conn, usedPrefix, command }) => {
+let handler = async (m, { conn, usedPrefix, command, args, text }) => {
   const head = `⚔️ *SAMURAI BOT* ⚔️\n\n`
   const footer = `\n\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`
 
   let chat = global.db.data.chats[m.chat]
   if (!chat) chat = global.db.data.chats[m.chat] = {}
 
-  // ═══════════ LISTA DE FUNCIONES ═══════════
   const funcs = [
-    { id: 'welcome', name: '👋 Welcome', desc: 'Bienvenida / Despedida' },
-    { id: 'antiver', name: '👁️ Antiver', desc: 'Ver una vez / Ver una vez 2' },
-    { id: 'autosticker', name: '🎨 Autosticker', desc: 'Foto/Video 7s = Sticker' },
-    { id: 'antifakes', name: '🚫 Antifakes', desc: 'Saca números raros / fakes' },
+    { id: 'welcome', name: '👋 Welcome' },
+    { id: 'antiver', name: '👁️ Antiver' },
+    { id: 'autosticker', name: '🎨 Autosticker' },
+    { id: 'antifakes', name: '🚫 Antifakes' },
   ]
 
-  // ═══════════ .on SIN NADA = MUESTRA BOTONES ═══════════
-  if (!m.text || !m.text.split(' ')[1]) {
-    let txt = `${head}┏━━━━⊜ *CONFIGURACIÓN*\n`
-    for (let f of funcs) {
-      let estado = chat[f.id] ? '✅ ON' : '❌ OFF'
-      txt += `┃⋄ ${estado} - ${f.name}\n┃⋄ ${f.desc}\n┃\n`
-    }
-    txt += `┃⋄ Toca un botón para activar / desactivar\n${footer}`
+  // ═══════════ .on welcome / .off welcome ═══════════
+  // ✅ FIX: usamos args, no m.text
+  let feature = args[0]?.toLowerCase()?.trim()
 
+  if (feature) {
+    let found = funcs.find(f => f.id === feature)
+    if (!found) return conn.reply(m.chat, `${head}┏━━━━⊜ *ERROR*\n┃⋄ ⚠️ No existe "${feature}"\n┃⋄ Usa: ${usedPrefix}on\n${footer}`, m)
+
+    let isOn = ['on', 'enable', 'activar'].includes(command)
+    chat[feature] = isOn
+
+    // Mensaje simple para que SIEMPRE funcione, aunque fallen los botones
+    let txt = `${head}┏━━━━⊜ *${found.name.toUpperCase()}*\n┃⋄ ${isOn ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┃⋄ Estado guardado correctamente\n┃\n┃⋄ Para ver todos: ${usedPrefix}on\n${footer}`
+    return conn.reply(m.chat, txt, m)
+  }
+
+  // ═══════════ .on SIN NADA = LISTA ═══════════
+  let txt = `${head}┏━━━━⊜ *CONFIGURACIÓN*\n`
+  for (let f of funcs) {
+    let estado = chat[f.id] ? '✅ ON' : '❌ OFF'
+    txt += `┃⋄ ${estado} - ${f.name}\n`
+    txt += `┃⋄ ${usedPrefix}${chat[f.id] ? 'off' : 'on'} ${f.id}\n┃\n`
+  }
+  txt += `┃⋄ Escribe el comando para cambiar\n${footer}`
+
+  // Intentamos con botones, si tu versión no los soporta, manda texto
+  try {
     let buttons = funcs.map(f => {
       let isOn = chat[f.id]
       return {
@@ -31,50 +48,16 @@ let handler = async (m, { conn, usedPrefix, command }) => {
       }
     })
 
-    // Botón extra para ver todo
-    buttons.push({
-      buttonId: `${usedPrefix}menu`,
-      buttonText: { displayText: '📋 Menú' },
-      type: 1
-    })
-
-    return await conn.sendMessage(m.chat, {
+    await conn.sendMessage(m.chat, {
       text: txt,
       footer: 'Samurai Bot ⚔️',
-      buttons,
+      buttons: buttons,
       headerType: 1
     }, { quoted: m })
+  } catch (e) {
+    console.log('Botones no soportados, mando texto:', e.message)
+    await conn.reply(m.chat, txt, m)
   }
-
-  // ═══════════ .on <funcion> / .off <funcion> ═══════════
-  let feature = m.text.split(' ')[1]?.toLowerCase().trim()
-  let found = funcs.find(f => f.id === feature)
-
-  if (!found) {
-    return conn.reply(m.chat, `${head}┏━━━━⊜ *ERROR*\n┃⋄ ⚠️ Función "${feature}" no existe\n┃⋄ Usa: ${usedPrefix}on para ver la lista\n${footer}`, m)
-  }
-
-  let isOn = ['on', 'enable', 'activar'].includes(command)
-  chat[feature] = isOn
-
-  // Después de activar/desactivar, vuelve a mostrar los botones actualizados
-  let txt2 = `${head}┏━━━━⊜ *${found.name.toUpperCase()}*\n┃⋄ ${isOn ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┃⋄ ${found.desc}\n┃\n┃⋄ Toca otro botón si quieres cambiar otra cosa\n${footer}`
-
-  let buttons2 = funcs.map(f => {
-    let on = chat[f.id]
-    return {
-      buttonId: `${usedPrefix}${on ? 'off' : 'on'} ${f.id}`,
-      buttonText: { displayText: `${on ? '❌ Apagar' : '✅ Activar'} ${f.name}` },
-      type: 1
-    }
-  })
-
-  return await conn.sendMessage(m.chat, {
-    text: txt2,
-    footer: 'Samurai Bot ⚔️',
-    buttons: buttons2,
-    headerType: 1
-  }, { quoted: m })
 }
 
 handler.help = ['on', 'off <funcion>']
