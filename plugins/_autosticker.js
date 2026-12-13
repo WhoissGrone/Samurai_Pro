@@ -1,35 +1,47 @@
-import { sticker } from '../lib/sticker.js'
+// ⚔️ AUTOSTICKER - Convierte foto/video (max 7 seg) en sticker
 
-let handler = m => m
+let handler = async (m, { conn }) => {
+  let chat = global.db.data.chats[m.chat]
+  if (!chat?.autosticker) return
+  if (m.fromMe) return
+  if (m.isBaileys) return
 
-handler.all = async function (m) {
-let chat = db.data.chats[m.chat]
-let user = db.data.users[m.sender]
+  // Solo foto o video
+  let isImage = m.mtype === 'imageMessage'
+  let isVideo = m.mtype === 'videoMessage'
 
-if (chat.autosticker && m.isGroup) {
-let q = m
-let stiker = false
-let mime = (q.msg || q).mimetype || q.mediaType || ''
-if (/webp/g.test(mime)) return
-if (/image/g.test(mime)) {
-let img = await q.download?.()
-if (!img) return
-stiker = await sticker(img, false, packname, author)
-} else if (/video/g.test(mime)) {
-if (/video/g.test(mime)) if ((q.msg || q).seconds > 8) return await m.reply(`⚠️ El video no puede durar mas de 7 segundos\n\nPara desactivar la función de _autosticker_ puede usar el siguiente comando: /disable autosticker`)
-let img = await q.download()
-if (!img) return
-stiker = await sticker(img, false, packname, author)
-} else if (m.text.split(/\n| /i)[0]) {
-if (isUrl(m.text)) stiker = await sticker(false, m.text.split(/\n| /i)[0], packname, author)
-else return
+  if (!isImage && !isVideo) return
+
+  // Si es video, max 7 segundos
+  if (isVideo) {
+    let seconds = m.msg?.seconds || m.message?.videoMessage?.seconds || 0
+    if (seconds > 7) {
+      return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *AUTOSTICKER*\n┃⋄ ⚠️ El video dura ${seconds}s, máximo 7s para sticker\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+    }
+  }
+
+  try {
+    try { await m.react('⚔️') } catch {}
+
+    // Descarga la imagen/video
+    let media = await m.download()
+    if (!media) return
+
+    // Lo manda como sticker
+    await conn.sendSticker(m.chat, media, m, {
+      packname: 'Samurai Bot ⚔️',
+      author: 'Samurai ┃ ᴮᴼᵀ',
+    })
+
+  } catch (e) {
+    console.log('[AUTOSTICKER]', e)
+  }
 }
-if (stiker) {
-await conn.sendFile(m.chat, stiker, 'sticker.webp', '',m, true, { contextInfo: { 'forwardingScore': 200, 'isForwarded': false, externalAdReply:{ showAdAttribution: false, title: botname, body: `h`, mediaType: 2, sourceUrl: linkgc, thumbnail: miniurl}}}, { quoted: m })
-}}
-return !0
-}
+
+// ✅ Esto es lo importante: se ejecuta en CADA mensaje, no con comando
+handler.before = handler
+handler.customPrefix = /.*/
+handler.command = new RegExp
+handler.register = false
+
 export default handler
-
-const isUrl = (text) => {
-return text.match(new RegExp(/^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)(jpe?g|gif|png|mp4)/, 'gi'))}
