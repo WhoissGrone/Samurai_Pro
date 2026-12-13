@@ -1,77 +1,165 @@
+import crypto from "crypto"
+import { FormData, Blob } from "formdata-node"
+import FormDataNode from "form-data"
+import { fileTypeFromBuffer } from "file-type"
 import fetch from 'node-fetch'
 import axios from 'axios'
-import yts from 'yt-search'
 
-const APIKEY = 'proyectsV2'
-const BASE = 'https://api.stellarwa.xyz'
+const STELLAR_KEY = 'Egoista-Stellar'
 
-const getAPI = async (path, params = {}) => {
-  const url = `${BASE}${path}?${new URLSearchParams({ ...params, key: APIKEY }).toString()}`
-  console.log('[Stellar] Pidiendo:', url)
-  const res = await fetch(url)
-  const txt = await res.text()
-  if (txt.trim().startsWith('<') || txt.includes('<!DOCTYPE')) {
-    throw new Error('La API Stellar está caída o te tiró Cloudflare. Intenta en unos minutos.')
-  }
-  let j
-  try { j = JSON.parse(txt) } catch {
-    throw new Error('La API no devolvió JSON: ' + txt.slice(0, 200))
-  }
-  if (!j.status && !j.result && !j.data) throw new Error(j.message || 'Error API Stellar')
-  return j
+async function myCloud(content) {
+  const ft = await fileTypeFromBuffer(content)
+  const form = new FormData()
+  form.append("file", new Blob([content], { type: ft?.mime || 'image/jpeg' }), `${crypto.randomBytes(5).toString("hex")}.${ft?.ext || 'jpg'}`)
+  const r = await fetch("https://evogb.win/api/upload", { method: "POST", body: form })
+  const j = await r.json()
+  return j.url || j.data?.url
 }
 
-let handler = async (m, { conn, command, text, usedPrefix }) => {
-  const head = `⚔️ *SAMURAI BOT* ⚔️\n\n`
-  const footer = `\n\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`
+async function stellarUpscale(buffer, scale) {
+  let form = new FormDataNode()
+  form.append('file', buffer, { filename: `upscale-${scale}.jpg`, contentType: 'image/jpeg' })
+  let url = `https://api.stellarwa.xyz/tools/upscale?method=local&scale=${scale}&key=${STELLAR_KEY}`
+  let { data } = await axios.post(url, form, {
+    headers: form.getHeaders(),
+    responseType: 'arraybuffer',
+    timeout: 120000
+  })
+  let str = Buffer.from(data).toString('utf8').slice(0, 500)
+  if (str.trim().startsWith('{')) {
+    try {
+      let json = JSON.parse(Buffer.from(data).toString())
+      let resultUrl = json.result || json.data || json.url
+      if (resultUrl) {
+        let img = await axios.get(resultUrl, { responseType: 'arraybuffer' })
+        return Buffer.from(img.data)
+      }
+    } catch {}
+  }
+  return Buffer.from(data)
+}
 
-  if (!text) return conn.reply(m.chat, `${head}┏━━━━⊜ *USO*\n┃⋄ ${usedPrefix + command} diles - bad bunny\n┃⋄ ${usedPrefix + command} https://youtu.be/xxx\n${footer}`, m)
+async function stellarRemovebg(buffer) {
+  try {
+    let form = new FormDataNode()
+    form.append('file', buffer, { filename: `removebg.jpg`, contentType: 'image/jpeg' })
+    let { data, headers } = await axios.post(
+      `https://api.stellarwa.xyz/tools/removebg?method=local&key=${STELLAR_KEY}`,
+      form,
+      { headers: form.getHeaders(), responseType: 'arraybuffer', timeout: 120000, maxContentLength: Infinity, maxBodyLength: Infinity }
+    )
+    return parseStellarResult(data, headers)
+  } catch (e1) {
+    console.log('Removebg POST falló, intentando GET url:', e1.message)
+  }
+
+  let linkTmp = await myCloud(buffer)
+  const apiUrl = `https://api.stellarwa.xyz/tools/removebg?method=url&url=${encodeURIComponent(linkTmp)}&key=${STELLAR_KEY}`
+  const { data } = await axios.get(apiUrl, { responseType: 'arraybuffer', timeout: 120000, headers: { 'User-Agent': 'Mozilla/5.0' } })
+  return parseStellarResult(data, {})
+}
+
+async function parseStellarResult(data, headers = {}) {
+  const ct = headers['content-type'] || ''
+  if (ct.includes('image') || !Buffer.from(data).toString('utf8').slice(0, 200).trim().startsWith('{')) {
+    try {
+      const txt = Buffer.from(data).toString('utf8')
+      if (txt.trim().startsWith('{')) throw new Error('es json')
+      return Buffer.from(data)
+    } catch {}
+  }
+  const j = JSON.parse(Buffer.from(data).toString())
+  let resultData = j.result?.url || j.result?.image || j.result?.data || j.result || j.url || j.data || j.image
+  if (typeof resultData === 'object') resultData = resultData.url || resultData.image || resultData.data
+  if (!resultData) throw new Error('API vacía: ' + JSON.stringify(j).slice(0, 200))
+  const str = String(resultData).trim()
+  if (str.startsWith('http')) {
+    const { data: img } = await axios.get(str, { responseType: 'arraybuffer', timeout: 120000 })
+    return Buffer.from(img.data)
+  } else if (str.startsWith('data:image')) {
+    return Buffer.from(str.split(',')[1], 'base64')
+  } else {
+    return Buffer.from(str, 'base64')
+  }
+}
+
+let handler = async (m, { conn, text }) => {
+  let link = text?.trim()
+  let q = m.quoted ? m.quoted : m
+  let mime = (q.msg || q).mimetype || ''
+
+  let media = null
+  if (link && /^https?:\/\//i.test(link)) {
+    try {
+      const { data } = await axios.get(link, { responseType: 'arraybuffer' })
+      media = Buffer.from(data)
+    } catch {}
+  } else if (/image/.test(mime)) {
+    media = await q.download()
+    link = null
+  }
+
+  if (!media && !link) {
+    await conn.sendMessage(m.chat, { react: { text: '💜', key: m.key } })
+    return conn.sendMessage(m.chat, { text: `💜 𝐄𝐠𝐨𝐢́𝐬𝐭𝐚 𝐁𝐨𝐭 👑
+
+─── 👑 REMOVEBG ───
+
+💜 Responde a una imagen o manda link
+👑 Ejemplo: .removebg
+💜 Ejemplo: .removebg https://link.jpg
+
+👑 Proceso: Sube → HD x2 → x4 → Quita fondo
+
+─── 👑 CONTACTO ───
+Número: +51 916 441 521` }, { quoted: m })
+  }
 
   try {
-    try { await m.react('🎵') } catch {}
+    await conn.sendMessage(m.chat, { react: { text: '💜', key: m.key } })
 
-    let link = text.trim(), info = null
-    if (!/^https?:\/\//.test(text)) {
-      const s = await yts(text)
-      if (!s.videos.length) throw new Error('No se encontró nada')
-      info = s.videos[0]; link = info.url
-    }
+    let linkOriginal = link
+    if (!linkOriginal) linkOriginal = await myCloud(media)
+    if (!linkOriginal) throw new Error('No se pudo subir original')
 
-    // ✅ ENDPOINT DE TU DOC: /dl/youtubeplay
-    const j = await getAPI('/dl/youtubeplay', { url: link })
-    let data = j.result || j.data || j
-    let dl = data?.download || data?.dl || data?.url || data?.audio || data?.media || data?.mp3 || data?.link || data?.audio_url
-    if (Array.isArray(dl)) dl = dl[0]?.url || dl[0]
-    if (typeof dl === 'object') dl = dl.url || dl.download
+    let hdX2 = await stellarUpscale(media, 2)
+    let hdX4 = await stellarUpscale(hdX2, 2)
+    let linkHD = await myCloud(hdX4)
 
-    let title = data?.title || info?.title || 'samurai'
-    if (!dl) throw new Error('API no devolvió audio: ' + JSON.stringify(j).slice(0, 400))
+    let finalBuffer = await stellarRemovebg(hdX4)
 
-    let thumb = info?.thumbnail || data?.thumbnail || data?.cover || data?.image
-    if (!thumb) { let vid = link.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/)?.[1]; thumb = vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : null }
+    let linkFinal = await myCloud(finalBuffer).catch(() => null)
 
-    if (thumb) {
-      try {
-        await conn.sendMessage(m.chat, { image: { url: thumb }, caption: `${head}┏━━━━⊜ *DESCARGANDO*\n┃⋄ 🎵 Título: ${title}\n┃⋄ 👑 Canal: ${info?.author?.name || data?.author || 'Desconocido'}\n┃⋄ ⏰ Duración: ${info?.timestamp || data?.duration || '?'}\n┃⋄ ⚔️ API: Stellar\n${footer}` }, { quoted: m })
-      } catch {}
-    }
+    const caption = `💜 𝐄𝐠𝐨𝐢́𝐬𝐭𝐚 𝐁𝐨𝐭 👑
 
-    const buffer = Buffer.from((await axios.get(dl, { responseType: 'arraybuffer' })).data)
-    const size = (buffer.length / 1024 / 1024).toFixed(2)
-    title = String(title).replace(/[^\w\s-]/gi, '').trim() || 'samurai'
+─── 👑 REMOVEBG + HD ───
 
-    await conn.sendMessage(m.chat, { audio: buffer, mimetype: 'audio/mpeg', fileName: `${title}.mp3` }, { quoted: m })
-    await conn.reply(m.chat, `${head}┏━━━━⊜ *AUDIO LISTO*\n┃⋄ 🎵 ${title}\n┃⋄ 👑 Canal: ${info?.author?.name || data?.author || 'Desconocido'}\n┃⋄ ⏰ Duración: ${info?.timestamp || data?.duration || '?'}\n┃⋄ 📦 Peso: ${size} MB\n┃⋄ ⚔️ API: Stellar\n${footer}`, m)
+💜 Tipo: Removebg + HD x4
+👑 API usada: Stellar
+💜 Respaldo: Stellar VIP
+👑 Créditos: Stellar VIP
+💜 Peso final: ${(finalBuffer.length / 1024).toFixed(0)} KB
+
+💜 Original: ${linkOriginal}
+👑 HD x4: ${linkHD || 'No se pudo subir'}
+💜 Sin fondo: ${linkFinal || 'No se pudo subir'}
+
+👑 Fondo eliminado - listo
+
+─── 👑 CONTACTO ───
+Número: +51 916 441 521`
+
+    await conn.sendMessage(m.chat, { image: finalBuffer, caption }, { quoted: m })
 
   } catch (e) {
-    console.log(e)
-    return conn.reply(m.chat, `${head}┏━━━━⊜ *ERROR*\n┃⋄ ⚠️ ${e.message}\n${footer}`, m)
+    console.error(e)
+    await conn.sendMessage(m.chat, { react: { text: '💜', key: m.key } })
+    return conn.sendMessage(m.chat, { text: `💜 𝐄𝐠𝐨𝐢́𝐬𝐭𝐚 𝐁𝐨𝐭 👑\n\n─── 👑 ERROR ───\n\n💜 ${e.message}\n\n─── 👑 CONTACTO ───\nNúmero: +51 916 441 521` }, { quoted: m })
   }
 }
 
-handler.help = ['play <texto>']
-handler.tags = ['descargas']
-handler.command = /^(play|ytplay|youtubeplay)$/i
-handler.register = false
-
+handler.command = ['removebg', 'nobg', 'quitarfondo']
+handler.tags = ['tools']
+handler.help = ['removebg']
+handler.group = true
 export default handler
