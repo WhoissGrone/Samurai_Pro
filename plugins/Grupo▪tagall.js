@@ -15,7 +15,11 @@ let handler = async (m, { conn, text, groupMetadata }) => {
 
     try { await m.react('⚔️') } catch {}
 
-    await conn.reply(m.chat, txt, m, { mentions: users })
+    await conn.sendMessage(m.chat, {
+        image: { url: 'https://files.evogb.win/Tgp9IC.jpg' },
+        caption: txt,
+        mentions: users
+    }, { quoted: m })
 }
 
 handler.help = ['tagall']
