@@ -10,25 +10,58 @@ async function myCloud(content) {
   form.append("file", new Blob([content], { type: ft?.mime || 'image/jpeg' }), `${crypto.randomBytes(5).toString("hex")}.${ft?.ext || 'jpg'}`)
   const r = await fetch("https://evogb.win/api/upload", { method: "POST", body: form })
   const j = await r.json()
-  return j.url || j.data?.url
+  const url = j.url || j.data?.url || j.data
+  if (!url) throw new Error('myCloud no devolvió URL: ' + JSON.stringify(j).slice(0,200))
+  return url
 }
 
 async function faaBuffer(apiUrl) {
   const res = await fetch(apiUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } })
   const ct = res.headers.get('content-type') || ''
+
+  // 1. Si ya viene imagen directa
   if (ct.includes('image')) {
     const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length < 1000) throw new Error('Imagen muy pequeña / API vacía')
     return buf
   }
-  const j = await res.json().catch(async () => {
-    const txt = await res.text()
-    if (txt.trim().startsWith('<!DOCTYPE')) throw new Error('API caída')
-    throw new Error('Respuesta no JSON: ' + txt.slice(0,100))
-  })
-  let url = j.result?.url || j.result?.image || j.result || j.url || j.data
-  if (typeof url === 'object') url = url.url || url.image
-  if (!url || !String(url).startsWith('http')) throw new Error('API no dio url')
-  const { data } = await axios.get(String(url).trim(), { responseType: 'arraybuffer' })
+
+  const txt = await res.text()
+  let j
+  try { j = JSON.parse(txt) } catch {
+    if (txt.trim().startsWith('<!DOCTYPE')) throw new Error('API caída - devolvió HTML')
+    throw new Error('Respuesta no JSON: ' + txt.slice(0,200))
+  }
+
+  console.log('[TOANIME] Respuesta API:', JSON.stringify(j).slice(0,500))
+
+  // 2. Buscar URL en TODAS las formas posibles
+  let url =
+    j?.result?.image ||
+    j?.result?.url ||
+    j?.result?.link ||
+    j?.data?.image ||
+    j?.data?.url ||
+    j?.data?.link ||
+    j?.image ||
+    j?.url ||
+    j?.link ||
+    (typeof j?.result === 'string' ? j.result : null) ||
+    (typeof j?.data === 'string' ? j.data : null)
+
+  // Si result es objeto con otra key
+  if (!url && typeof j?.result === 'object') {
+    url = Object.values(j.result).find(v => typeof v === 'string' && v.startsWith('http'))
+  }
+  if (!url && typeof j?.data === 'object') {
+    url = Object.values(j.data).find(v => typeof v === 'string' && v.startsWith('http'))
+  }
+
+  if (!url || !String(url).startsWith('http')) {
+    throw new Error('API no dio url. Keys: ' + Object.keys(j || {}).join(',') + ' | Resp: ' + JSON.stringify(j).slice(0,300))
+  }
+
+  const { data } = await axios.get(String(url).trim(), { responseType: 'arraybuffer', headers: { 'User-Agent': 'Mozilla/5.0' } })
   return Buffer.from(data)
 }
 
@@ -55,6 +88,7 @@ let handler = async (m, { conn, text, command }) => {
       link = await myCloud(media)
     }
 
+    console.log('[TOANIME] Link a convertir:', link)
     const buf = await faaBuffer(`https://api-faa.my.id/faa/toanime?url=${encodeURIComponent(link)}`)
 
     await conn.sendMessage(m.chat, { image: buf, caption: `⚔️ *SAMURAI BOT* ⚔️
@@ -67,6 +101,7 @@ let handler = async (m, { conn, text, command }) => {
 ⚔️ Número: +51 916 441 521` }, { quoted: m })
 
   } catch (e) {
+    console.log('[TOANIME ERROR]', e)
     return conn.sendMessage(m.chat, { text: `⚔️ *SAMURAI BOT* ⚔️
 
 ┏━━━━⊜ *ERROR*
