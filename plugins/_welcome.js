@@ -1,6 +1,8 @@
 import moment from 'moment-timezone'
 moment.locale('es')
 
+let registrado = false
+
 function getChat(db, chatId) {
   if (!db.data.chats[chatId]) db.data.chats[chatId] = {}
   let c = db.data.chats[chatId]
@@ -19,15 +21,19 @@ function reemplazar(texto, user, participants, groupName) {
     .replace(/@time/g, moment.tz('America/Lima').format('hh:mm a'))
 }
 
-export async function participantsUpdate({ conn, update }) {
+async function enviarWelcome(conn, id, participants, action) {
   try {
-    const { id, participants, action } = update
-    if (!global.db.data.chats[id]) return
+    if (!global.db?.data?.chats?.[id]) return
     let c = getChat(global.db, id)
-    if (!c.welcome) return
+    if (!c.welcome) {
+      console.log('[WELCOME] Grupo con welcome OFF, no saludo:', id)
+      return
+    }
     if (action !== 'add' && action !== 'remove') return
 
     let metadata = await conn.groupMetadata(id).catch(() => ({ participants: [], subject: 'Grupo' }))
+    console.log('[WELCOME] Acción:', action, 'en', metadata.subject, 'usuarios:', participants)
+
     for (let user of participants) {
       let texto = action === 'add' ? c.welcomeText : c.byeText
       let final = reemplazar(texto, user, metadata.participants, metadata.subject)
@@ -35,13 +41,35 @@ export async function participantsUpdate({ conn, update }) {
       let titulo = action === 'add' ? '⚔️ ¡NUEVO SAMURAI!' : '💀 SAMURAI SE FUE'
       try {
         await conn.sendMessage(id, { image: { url: pp }, caption: `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *${titulo}*\n┃⋄\n${final}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, mentions: [user] })
-      } catch {
+      } catch (e) {
+        console.log('[WELCOME] Falló con imagen, mando texto:', e.message)
         await conn.sendMessage(id, { text: final, mentions: [user] })
       }
     }
   } catch (e) { console.log('[WELCOME ERROR]', e) }
 }
 
-let handler = async () => {}
-handler.before = async () => { return true }
+let handler = async (m) => {}
+
+// ─── ESTO ES LA CLAVE: Se registra solo al primer mensaje ───
+handler.before = async function (m, { conn }) {
+  if (!registrado) {
+    registrado = true
+    console.log('[WELCOME] Registrando evento group-participants.update...')
+
+    // Forma 1: Baileys nuevo
+    if (conn.ev) {
+      conn.ev.on('group-participants.update', async (update) => {
+        console.log('[WELCOME] Evento detectado:', update)
+        await enviarWelcome(conn, update.id, update.participants, update.action)
+      })
+      console.log('[WELCOME] Registrado con conn.ev ✅')
+    }
+
+    // Forma 2: Algunas bases usan conn.ev ya, otras usan ws
+    // Si tu base usa otro sistema, el log de arriba te lo dirá
+  }
+  return true
+}
+
 export default handler
