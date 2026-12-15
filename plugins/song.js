@@ -15,6 +15,34 @@ import path from 'path'
 const STELLAR_KEY = 'proyectsV2'
 const STELLAR_WHATMUSIC = 'https://api.stellarwa.xyz/tools/whatmusic'
 
+// ─── MISMO myCloud DE TOANIME, SOLO evogb.win ───
+async function myCloud(content) {
+  const ft = await fileTypeFromBuffer(content)
+  // Si no detecta tipo, es audio de WhatsApp = opus
+  const mime = ft?.mime || 'audio/ogg'
+  const ext = ft?.ext || 'opus'
+  const filename = `${crypto.randomBytes(5).toString("hex")}.${ext}`
+
+  console.log('[EVOG B] Subiendo:', filename, mime, content.length, 'bytes')
+
+  const form = new FormData()
+  form.append("file", new Blob([content], { type: mime }), filename)
+
+  const r = await fetch("https://evogb.win/api/upload", { method: "POST", body: form, signal: AbortSignal.timeout(30000) })
+  const txt = await r.text()
+  console.log('[EVOG B] Status:', r.status)
+  console.log('[EVOG B] Respuesta:', txt.slice(0, 500))
+
+  let j
+  try { j = JSON.parse(txt) } catch { throw new Error('evogb no devolvió JSON: ' + txt.slice(0,200)) }
+
+  const url = j.url || j.data?.url || j.data || j.link
+  if (!url || !String(url).startsWith('http')) {
+    throw new Error('evogb no dio URL. Resp: ' + txt.slice(0,300))
+  }
+  return url
+}
+
 const handler = async (m, { conn, command, text }) => {
   const fecha = moment.tz('America/Lima').format('DD/MM/YYYY hh:mm:ss a')
   let q = m.quoted ? m.quoted : m
@@ -22,14 +50,9 @@ const handler = async (m, { conn, command, text }) => {
   let query = (text || '').trim()
 
   if (!query && (!mime || !/audio|video/.test(mime))) {
-    return conn.reply(m.chat, 
-`⚔️ *SAMURAI BOT* ⚔️
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
 
 ┏━━━━⊜ *SONG*
-┃⋄ Detecta qué canción es de un audio/video
-┃⋄ La descarga en MP3
-┃⋄
-┃⋄ Uso:
 ┃⋄ .song diles - bad bunny
 ┃⋄ .song (respondiendo a audio)
 ┃⋄ .song (respondiendo a video)
@@ -39,24 +62,24 @@ const handler = async (m, { conn, command, text }) => {
 
   try {
     await conn.sendMessage(m.chat, { react: { text: '⚔️', key: m.key } })
-
     let songDetectada = null
 
     if (!query && mime && /audio|video/.test(mime)) {
       let buffer = await q.download()
-      if (!buffer) throw new Error('No pude descargar el audio/video')
-      console.log('[SONG] Buffer descargado:', buffer.length, 'bytes, mime:', mime)
+      if (!buffer || buffer.length < 1000) throw new Error('No pude descargar el audio / audio muy corto')
+      console.log('[SONG] Descargado:', buffer.length, mime)
+
       if (mime.includes('video')) {
         buffer = await extraerAudio(buffer)
         mime = 'audio/ogg'
-        console.log('[SONG] Audio extraído:', buffer.length)
       }
-      let audioUrl = await subir(buffer, mime)
-      if (!audioUrl) throw new Error('No se pudo subir el audio - todos los servidores fallaron')
-      console.log('[SONG] Audio subido:', audioUrl)
+
+      // SOLO EVOG B
+      let audioUrl = await myCloud(buffer)
+      console.log('[SONG] URL evogb:', audioUrl)
 
       let song = await detectarStellar(audioUrl)
-      if (!song) throw new Error('No reconocí la canción, intenta con un audio más claro / más largo')
+      if (!song) throw new Error('No reconocí la canción')
       query = `${song.title} ${song.artist}`
       songDetectada = song
     }
@@ -72,10 +95,8 @@ const handler = async (m, { conn, command, text }) => {
 
     const apiUrl = `https://api-faa.my.id/faa/ytmp3?url=${encodeURIComponent(link)}`
     const j = await fetch(apiUrl).then(r => r.json())
-    if (!j.status || !j.result) throw new Error('API ytmp3 caída - Resp: ' + JSON.stringify(j).slice(0,200))
-
-    const downloadUrl = j.result.mp3 || j.result.url || j.result.download
-    if (!downloadUrl) throw new Error('API ytmp3 no dio mp3')
+    if (!j.status || !j.result) throw new Error('API ytmp3 caída')
+    const downloadUrl = j.result.mp3 || j.result.url
     const title = (j.result.title || info?.title || 'samurai').replace(/[^\w\s-]/gi, '').trim()
 
     const res = await axios.get(downloadUrl, { responseType: 'arraybuffer' })
@@ -83,33 +104,18 @@ const handler = async (m, { conn, command, text }) => {
     const size = (buffer.length / 1024 / 1024).toFixed(2)
 
     let caption = `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *SONG*\n`
-
     if (songDetectada) {
-      caption += `┃⋄ Título: ${songDetectada.title}\n`
-      caption += `┃⋄ Artista: ${songDetectada.artist}\n`
-      caption += `┃⋄ Álbum: ${songDetectada.album}\n`
-      caption += `┃⋄ Género: ${songDetectada.genres}\n`
-      caption += `┃⋄ Duración: ${songDetectada.duration}\n`
-      caption += `┃⋄ Lanzamiento: ${songDetectada.release_date}\n\n`
+      caption += `┃⋄ Título: ${songDetectada.title}\n┃⋄ Artista: ${songDetectada.artist}\n┃⋄ Álbum: ${songDetectada.album}\n┃⋄ Género: ${songDetectada.genres}\n┃⋄ Duración: ${songDetectada.duration}\n┃⋄ Lanzamiento: ${songDetectada.release_date}\n\n`
     } else if (info) {
-      caption += `┃⋄ Título: ${info.title}\n`
-      caption += `┃⋄ Canal: ${info.author.name}\n`
-      caption += `┃⋄ Duración: ${info.timestamp}\n`
-      caption += `┃⋄ Vistas: ${info.views.toLocaleString()}\n\n`
-    } else {
-      caption += `┃⋄ Título: ${title}\n\n`
+      caption += `┃⋄ Título: ${info.title}\n┃⋄ Canal: ${info.author.name}\n┃⋄ Duración: ${info.timestamp}\n┃⋄ Vistas: ${info.views.toLocaleString()}\n\n`
     }
-
-    caption += `┃⋄ Peso: ${size} MB\n`
-    caption += `┃⋄ Estado: Listo\n`
-    caption += `┃⋄ Fecha: ${fecha}\n`
-    caption += `┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━\n⚔️ Número: +51 916 441 521`
+    caption += `┃⋄ Peso: ${size} MB\n┃⋄ Estado: Listo\n┃⋄ Fecha: ${fecha}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━\n⚔️ Número: +51 916 441 521`
 
     return conn.sendMessage(m.chat, { audio: buffer, mimetype: 'audio/mpeg', fileName: `${title}.mp3`, caption: caption }, { quoted: m })
 
   } catch (e) {
     console.log('[SONG ERROR]', e)
-    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *ERROR*\n┃⋄ ❌ ${e.message}\n┃⋄ No se encontró la canción\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━\n⚔️ Número: +51 916 441 521`, m)
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *ERROR*\n┃⋄ ❌ ${e.message}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━\n⚔️ Número: +51 916 441 521`, m)
   }
 }
 
@@ -117,80 +123,10 @@ async function detectarStellar(audioUrl) {
   const apiUrl = `${STELLAR_WHATMUSIC}?url=${encodeURIComponent(audioUrl)}&key=${STELLAR_KEY}`
   let res = await fetch(apiUrl, { method: 'GET', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(35000) })
   let json = await res.json()
-  console.log('[SONG] Stellar resp:', JSON.stringify(json).slice(0,500))
+  console.log('[SONG] Stellar:', JSON.stringify(json).slice(0,500))
   if (!json?.status || !Array.isArray(json.data) || !json.data.length) return null
   let d = json.data[0]
-  return {
-    title: d.title || 'Desconocido',
-    artist: d.artist || 'Desconocido',
-    album: d.album || 'No disponible',
-    genres: d.genres || 'No disponible',
-    duration: d.duration || 'No disponible',
-    release_date: d.release_date || 'No disponible',
-    url: Array.isArray(d.url) ? d.url : (d.url ? [d.url] : [])
-  }
-}
-
-// ─── SUBIR CON 5 RESPALDOS ───
-async function subir(buffer, whatsappMime = '') {
-  let ext = 'opus', mime = 'audio/ogg'
-  if (whatsappMime.includes('ogg') || whatsappMime.includes('opus')) { ext = 'opus'; mime = 'audio/ogg' }
-  else if (whatsappMime.includes('mp3')) { ext = 'mp3'; mime = 'audio/mpeg' }
-  else if (whatsappMime.includes('mp4') || whatsappMime.includes('m4a')) { ext = 'm4a'; mime = 'audio/mp4' }
-  else if (whatsappMime.includes('video')) { ext = 'mp4'; mime = 'video/mp4' }
-  else { let det = await fileTypeFromBuffer(buffer); if (det) { ext = det.ext; mime = det.mime } }
-  let filename = crypto.randomBytes(5).toString('hex') + '.' + ext
-
-  // 1. evogb - el mismo que usa toanime y sí funciona
-  try {
-    let form = new FormData()
-    form.append("file", new Blob([buffer], { type: mime }), filename)
-    let res = await fetch('https://evogb.win/api/upload', { method: 'POST', body: form, signal: AbortSignal.timeout(30000) })
-    let j = await res.json().catch(() => ({}))
-    let url = j.url || j.data?.url || j.data
-    if (url && String(url).startsWith('http')) { console.log('[SUBIR] OK evogb:', url); return url }
-    console.log('[SUBIR] evogb falló:', JSON.stringify(j).slice(0,200))
-  } catch (e) { console.log('[SUBIR] evogb error:', e.message) }
-
-  // 2. catbox
-  try {
-    let form = new FormData()
-    form.append('reqtype', 'fileupload')
-    form.append('fileToUpload', new Blob([buffer], { type: mime }), filename)
-    let res = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form, signal: AbortSignal.timeout(20000) })
-    let url = (await res.text()).trim()
-    if (url.startsWith('https://')) { console.log('[SUBIR] OK catbox:', url); return url }
-  } catch (e) { console.log('[SUBIR] catbox error:', e.message) }
-
-  // 3. tmpfiles
-  try {
-    let form = new FormData()
-    form.append('file', new Blob([buffer], { type: mime }), filename)
-    let res = await fetch('https://tmpfiles.org/api/v1/upload', { method: 'POST', body: form, signal: AbortSignal.timeout(20000) })
-    let j = await res.json().catch(() => ({}))
-    let url = j.data?.url || j.url
-    if (url) { console.log('[SUBIR] OK tmpfiles:', url); return url.replace('tmpfiles.org/', 'tmpfiles.org/dl/') }
-  } catch (e) { console.log('[SUBIR] tmpfiles error:', e.message) }
-
-  // 4. uguu
-  try {
-    let form = new FormData()
-    form.append('files[]', new Blob([buffer], { type: mime }), filename)
-    let res = await fetch('https://uguu.se/upload', { method: 'POST', body: form, signal: AbortSignal.timeout(20000) })
-    let j = await res.json().catch(() => ({}))
-    if (j?.files?.[0]?.url) { console.log('[SUBIR] OK uguu:', j.files[0].url); return j.files[0].url }
-  } catch (e) { console.log('[SUBIR] uguu error:', e.message) }
-
-  // 5. 0x0.st
-  try {
-    let form = new FormData()
-    form.append('file', new Blob([buffer], { type: mime }), filename)
-    let res = await fetch('https://0x0.st', { method: 'POST', body: form, signal: AbortSignal.timeout(20000) })
-    let url = (await res.text()).trim()
-    if (url.startsWith('https://')) { console.log('[SUBIR] OK 0x0:', url); return url }
-  } catch (e) { console.log('[SUBIR] 0x0 error:', e.message) }
-
-  return null
+  return { title: d.title || 'Desconocido', artist: d.artist || 'Desconocido', album: d.album || 'No disponible', genres: d.genres || 'No disponible', duration: d.duration || 'No disponible', release_date: d.release_date || 'No disponible' }
 }
 
 function extraerAudio(buffer) {
