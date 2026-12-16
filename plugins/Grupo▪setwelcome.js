@@ -3,80 +3,32 @@ let handler = async (m, { conn, command, text, isAdmin, isOwner }) => {
   if (!global.db.data.chats[m.chat]) global.db.data.chats[m.chat] = {}
   let c = global.db.data.chats[m.chat]
   let cmd = command.toLowerCase()
-
-  // ─── SETWELCOME ───
   if (cmd === 'setwelcome') {
-    if (!text) return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
-
-┏━━━━⊜ *SETWELCOME*
-┃⋄ Uso: .setwelcome Tu mensaje
-┃⋄
-┃⋄ Ejemplo:
-┃⋄ .setwelcome Bienvenido @user al grupo @group somos @count 🔥
-┃⋄
-┃⋄ Variables:
-┃⋄ @user = quien entra
-┃⋄ @count = cantidad de miembros
-┃⋄ @group = nombre del grupo
-┃⋄ @date = fecha
-┃⋄ @time = hora
-┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
-    c.welcomeText = text
-    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
-
-┏━━━━⊜ *SETWELCOME*
-┃⋄ ✅ Bienvenida guardada:
-┃⋄
-${text}
-┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+    if (!text) return conn.reply(m.chat, `⚔️ Uso: .setwelcome Bienvenido @user a @group somos @count\nVariables: @user @count @group @date @time @bio @desc`, m)
+    c.welcomeText = text; c.sWelcome = text
+    return conn.reply(m.chat, `⚔️ *SETWELCOME* ✅ Guardado:\n${text}`, m)
   }
-
-  // ─── SETBYE ───
   if (cmd === 'setbye') {
-    if (!text) return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
-
-┏━━━━⊜ *SETBYE*
-┃⋄ Uso: .setbye Tu mensaje
-┃⋄
-┃⋄ Ejemplo:
-┃⋄ .setbye Adiós @user, quedamos @count 💀
-┃⋄
-┃⋄ Variables:
-┃⋄ @user = quien sale
-┃⋄ @count = cantidad de miembros
-┃⋄ @group = nombre del grupo
-┃⋄ @date = fecha
-┃⋄ @time = hora
-┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
-    c.byeText = text
-    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
-
-┏━━━━⊜ *SETBYE*
-┃⋄ ✅ Despedida guardada:
-┃⋄
-${text}
-┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+    if (!text) return conn.reply(m.chat, `⚔️ Uso: .setbye Adiós @user quedamos @count`, m)
+    c.byeText = text; c.sBye = text
+    return conn.reply(m.chat, `⚔️ *SETBYE* ✅ Guardado:\n${text}`, m)
   }
-
-  // ─── VER ───
-  if (cmd === 'verwelcome') {
-    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️
-
-┏━━━━⊜ *WELCOME ACTUAL*
-┃⋄ Estado: ${c.welcome ? '✅ ON' : '❌ OFF'}
-┃⋄
-┃⋄ 📥 Bienvenida:
-${c.welcomeText || 'No configurada'}
-┃⋄
-┃⋄ 📤 Despedida:
-${c.byeText || 'No configurada'}
-┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+  if (cmd === 'delwelcome' || cmd === 'delbienvenida') {
+    delete c.welcomeText; c.sWelcome = ''
+    return conn.reply(m.chat, `⚔️ *DELWELCOME* 🗑️ Bienvenida eliminada, volvió a por defecto`, m)
+  }
+  if (cmd === 'delbye' || cmd === 'deldespedida') {
+    delete c.byeText; c.sBye = ''
+    return conn.reply(m.chat, `⚔️ *DELBYE* 🗑️ Despedida eliminada, volvió a por defecto`, m)
+  }
+  if (cmd === 'delwelcomeall' || cmd === 'resetwelcome' || cmd === 'delall') {
+    delete c.welcomeText; delete c.byeText; c.sWelcome = ''; c.sBye = ''
+    return conn.reply(m.chat, `⚔️ *RESET* 🗑️ Bienvenida y despedida eliminadas, todo a por defecto`, m)
   }
 }
-
-handler.help = ['setwelcome', 'setbye', 'verwelcome']
+handler.help = ['setwelcome','setbye','delwelcome','delbye','delwelcomeall']
 handler.tags = ['grupo']
-handler.command = ['setwelcome', 'setbye', 'verwelcome']
+handler.command = ['setwelcome','setbye','delwelcome','delbienvenida','delbye','deldespedida','delwelcomeall','resetwelcome','delall']
 handler.group = true
 handler.admin = true
 export default handler
