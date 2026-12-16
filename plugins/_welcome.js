@@ -1,75 +1,60 @@
-import moment from 'moment-timezone'
-moment.locale('es')
-
-let registrado = false
-
-function getChat(db, chatId) {
-  if (!db.data.chats[chatId]) db.data.chats[chatId] = {}
-  let c = db.data.chats[chatId]
+let handler = async (m, { conn, command, text, isAdmin, isOwner }) => {
+  if (!isAdmin && !isOwner) return conn.reply(m.chat, `❌ Solo admins`, m)
+  if (!global.db.data.chats[m.chat]) global.db.data.chats[m.chat] = {}
+  let c = global.db.data.chats[m.chat]
   if (c.welcome == null) c.welcome = false
-  if (!c.welcomeText) c.welcomeText = '⚔️ ¡Bienvenido/a @user al dojo!\n\n👥 Somos @count samurais\n📜 Lee las reglas con .reglas'
-  if (!c.byeText) c.byeText = '💀 @user abandonó el dojo...\n\n👥 Quedamos @count samurais'
-  return c
-}
+  let cmd = command.toLowerCase()
 
-function reemplazar(texto, user, participants, groupName) {
-  return texto
-    .replace(/@user/g, `@${user.split('@')[0]}`)
-    .replace(/@count/g, participants.length)
-    .replace(/@group/g, groupName || 'este grupo')
-    .replace(/@date/g, moment.tz('America/Lima').format('DD/MM/YYYY'))
-    .replace(/@time/g, moment.tz('America/Lima').format('hh:mm a'))
-}
-
-async function enviarWelcome(conn, id, participants, action) {
-  try {
-    if (!global.db?.data?.chats?.[id]) return
-    let c = getChat(global.db, id)
-    if (!c.welcome) {
-      console.log('[WELCOME] Grupo con welcome OFF, no saludo:', id)
-      return
+  // ─── .welcome on / off ───
+  if (cmd === 'welcome') {
+    let opt = (text || '').toLowerCase().trim()
+    if (!['on','off','activar','desactivar','1','0'].includes(opt)) {
+      return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *WELCOME*\n┃⋄ Estado: ${c.welcome ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┃⋄\n┃⋄ .welcome on\n┃⋄ .welcome off\n┃⋄ .setwelcome Tu texto\n┃⋄ .setbye Tu texto\n┃⋄ .verwelcome\n┃⋄ .welcometest\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
     }
-    if (action !== 'add' && action !== 'remove') return
-
-    let metadata = await conn.groupMetadata(id).catch(() => ({ participants: [], subject: 'Grupo' }))
-    console.log('[WELCOME] Acción:', action, 'en', metadata.subject, 'usuarios:', participants)
-
-    for (let user of participants) {
-      let texto = action === 'add' ? c.welcomeText : c.byeText
-      let final = reemplazar(texto, user, metadata.participants, metadata.subject)
-      let pp = await conn.profilePictureUrl(user, 'image').catch(() => 'https://telegra.ph/file/24fa902ead26340f3df2c.png')
-      let titulo = action === 'add' ? '⚔️ ¡NUEVO SAMURAI!' : '💀 SAMURAI SE FUE'
-      try {
-        await conn.sendMessage(id, { image: { url: pp }, caption: `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *${titulo}*\n┃⋄\n${final}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, mentions: [user] })
-      } catch (e) {
-        console.log('[WELCOME] Falló con imagen, mando texto:', e.message)
-        await conn.sendMessage(id, { text: final, mentions: [user] })
-      }
-    }
-  } catch (e) { console.log('[WELCOME ERROR]', e) }
-}
-
-let handler = async (m) => {}
-
-// ─── ESTO ES LA CLAVE: Se registra solo al primer mensaje ───
-handler.before = async function (m, { conn }) {
-  if (!registrado) {
-    registrado = true
-    console.log('[WELCOME] Registrando evento group-participants.update...')
-
-    // Forma 1: Baileys nuevo
-    if (conn.ev) {
-      conn.ev.on('group-participants.update', async (update) => {
-        console.log('[WELCOME] Evento detectado:', update)
-        await enviarWelcome(conn, update.id, update.participants, update.action)
-      })
-      console.log('[WELCOME] Registrado con conn.ev ✅')
-    }
-
-    // Forma 2: Algunas bases usan conn.ev ya, otras usan ws
-    // Si tu base usa otro sistema, el log de arriba te lo dirá
+    c.welcome = ['on','activar','1'].includes(opt)
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *WELCOME*\n┃⋄ ${c.welcome ? '✅ ACTIVADO' : '❌ DESACTIVADO'}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
   }
-  return true
+
+  // ─── .setwelcome ───
+  if (cmd === 'setwelcome') {
+    if (!text) return conn.reply(m.chat, `⚔️ Uso: .setwelcome Bienvenido @user a @group somos @count\nVariables: @user @count @group @date @time @bio`, m)
+    c.welcomeText = text
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *SETWELCOME*\n┃⋄ ✅ Guardado:\n${text}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+  }
+
+  // ─── .setbye ───
+  if (cmd === 'setbye') {
+    if (!text) return conn.reply(m.chat, `⚔️ Uso: .setbye Adiós @user quedamos @count\nVariables: @user @count @group @date @time @bio`, m)
+    c.byeText = text
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *SETBYE*\n┃⋄ ✅ Guardado:\n${text}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+  }
+
+  // ─── .verwelcome ───
+  if (cmd === 'verwelcome') {
+    return conn.reply(m.chat, `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *WELCOME ACTUAL*\n┃⋄ Estado: ${c.welcome ? '✅ ON' : '❌ OFF'}\n┃⋄\n┃⋄ 📥 Bienvenida:\n${c.welcomeText || 'Por defecto del bot'}\n┃⋄\n┃⋄ 📤 Despedida:\n${c.byeText || 'Por defecto del bot'}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, m)
+  }
+
+  // ─── .welcometest / .byetest ───
+  if (cmd === 'welcometest' || cmd === 'byetest') {
+    let isBye = cmd === 'byetest'
+    let texto = isBye ? (c.byeText || conn.bye) : (c.welcomeText || conn.welcome)
+    let meta = await conn.groupMetadata(m.chat).catch(() => ({ participants: [], subject: 'Grupo' }))
+    let final = texto
+      .replace(/@user/g, `@${m.sender.split('@')[0]}`)
+      .replace(/@count/g, meta.participants.length)
+      .replace(/@group/g, meta.subject)
+      .replace(/@date/g, new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima' }))
+      .replace(/@time/g, new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' }))
+      .replace(/@bio/g, 'Samurai')
+    let pp = await conn.profilePictureUrl(m.sender, 'image').catch(() => 'https://telegra.ph/file/24fa902ead26340f3df2c.png')
+    await conn.sendMessage(m.chat, { image: { url: pp }, caption: `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *${isBye ? '💀 SAMURAI SE FUE' : '⚔️ ¡NUEVO SAMURAI!' }*\n┃⋄\n${final}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`, mentions: [m.sender] }, { quoted: m })
+    return
+  }
 }
 
+handler.help = ['welcome','setwelcome','setbye','verwelcome','welcometest']
+handler.tags = ['grupo']
+handler.command = ['welcome','setwelcome','setbye','verwelcome','welcometest','byetest']
+handler.group = true
+handler.admin = true
 export default handler
