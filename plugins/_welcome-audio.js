@@ -1,60 +1,60 @@
-import fs from 'fs'
-import path from 'path'
+import { setWelcomeAudioLink, setByeAudioLink, saveWelcomeAudio, delWelcomeAudio, delByeAudio } from './welcome.js'
+
 let handler = async (m, { conn, command, text, isAdmin, isOwner }) => {
   if (!isAdmin && !isOwner) return conn.reply(m.chat, `❌ Solo admins`, m)
   if (!global.db.data.chats[m.chat]) global.db.data.chats[m.chat] = {}
   let c = global.db.data.chats[m.chat]
+  c.chatId = m.chat
   let cmd = command.toLowerCase()
 
-  if (cmd === 'setwelcomeaudio' || cmd === 'setaudio') {
+  // ─── .audiowelcome - GUARDA AUDIO DE ENTRADA ───
+  if (cmd === 'audiowelcome') {
+    // Caso 1: pusiste link
     if (text && text.startsWith('http')) {
-      c.welcomeAudio = text
-      return conn.reply(m.chat, `⚔️ *AUDIO WELCOME* ✅ Guardado por link:\n${text}`, m)
+      setWelcomeAudioLink(c, text)
+      return conn.reply(m.chat, `🎧 *AUDIO WELCOME* ✅ Guardado por link:\n${text}\n\nAhora cuando entre alguien sonará este audio`, m)
     }
-    let q = m.quoted ? m.quoted : m
-    let mime = (q.msg || q).mimetype || q.mimetype || ''
-    if (!/audio|video/.test(mime) && !q.download) return conn.reply(m.chat, `⚔️ Responde a un audio / nota de voz con .setwelcomeaudio\nO: .setwelcomeaudio https://link-del-audio.mp3`, m)
+
+    // Caso 2: respondiste a un audio / nota de voz
+    let q = m.quoted ? m.quoted : null
+    if (!q) return conn.reply(m.chat, `🎧 *AUDIO WELCOME*\n\n1️⃣ Manda un audio / nota de voz al grupo\n2️⃣ Responde ese audio con:\n.audiowelcome\n\nO también:\n.audiowelcome https://link.mp3`, m)
+
     try {
-      let media = await q.download()
-      if (!media) return conn.reply(m.chat, `❌ No pude descargar ese audio`, m)
-      let dir = './media/welcome-audio'
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
-      let filePath = path.join(dir, `welcome-${m.chat.replace(/[^0-9]/g, '')}.ogg`)
-      fs.writeFileSync(filePath, media)
-      c.welcomeAudio = filePath
-      return conn.reply(m.chat, `⚔️ *AUDIO WELCOME* ✅ Audio guardado!\nAhora cuando entre alguien sonará este audio`, m)
-    } catch (e) { return conn.reply(m.chat, `❌ Error: ${e.message}`, m) }
+      let media = null
+      if (q.download) media = await q.download().catch(() => null)
+      if (!media && conn.downloadMediaMessage) media = await conn.downloadMediaMessage(q).catch(() => null)
+      if (!media) return conn.reply(m.chat, `❌ No pude descargar ese audio, manda el audio de nuevo y responde con .audiowelcome`, m)
+
+      let file = saveWelcomeAudio(c, media, 'welcome')
+      return conn.reply(m.chat, `🎧 *AUDIO WELCOME* ✅ Audio guardado!\n${file}\n\nAhora cuando entre alguien sonará este audio + el mensaje`, m)
+    } catch (e) {
+      console.log(e)
+      return conn.reply(m.chat, `❌ Error: ${e.message}`, m)
+    }
   }
-  if (cmd === 'setbyeaudio' || cmd === 'setaudiobye') {
-    if (text && text.startsWith('http')) { c.byeAudio = text; return conn.reply(m.chat, `⚔️ *AUDIO BYE* ✅ Guardado por link`, m) }
-    let q = m.quoted ? m.quoted : m
-    try {
-      let media = await q.download()
-      let dir = './media/welcome-audio'
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
-      let filePath = path.join(dir, `bye-${m.chat.replace(/[^0-9]/g, '')}.ogg`)
-      fs.writeFileSync(filePath, media)
-      c.byeAudio = filePath
-      return conn.reply(m.chat, `⚔️ *AUDIO BYE* ✅ Audio de despedida guardado!`, m)
-    } catch (e) { return conn.reply(m.chat, `❌ Error: ${e.message}`, m) }
+
+  // ─── .audiobye - AUDIO DE SALIDA ───
+  if (cmd === 'audiobye') {
+    if (text && text.startsWith('http')) { setByeAudioLink(c, text); return conn.reply(m.chat, `🎧 *BYE AUDIO* ✅ Guardado por link`, m) }
+    let q = m.quoted ? m.quoted : null
+    if (!q) return conn.reply(m.chat, `🎧 Responde a un audio con .audiobye`, m)
+    let media = await q.download().catch(() => null)
+    let file = saveWelcomeAudio(c, media, 'bye')
+    return conn.reply(m.chat, `🎧 *BYE AUDIO* ✅ Guardado!\n${file}`, m)
   }
-  if (cmd === 'delwelcomeaudio' || cmd === 'delaudio') {
-    if (c.welcomeAudio && !c.welcomeAudio.startsWith('http') && fs.existsSync(c.welcomeAudio)) { try { fs.unlinkSync(c.welcomeAudio) } catch {} }
-    delete c.welcomeAudio
-    return conn.reply(m.chat, `⚔️ *AUDIO* 🗑️ Audio de bienvenida eliminado`, m)
-  }
-  if (cmd === 'delbyeaudio') {
-    if (c.byeAudio && !c.byeAudio.startsWith('http') && fs.existsSync(c.byeAudio)) { try { fs.unlinkSync(c.byeAudio) } catch {} }
-    delete c.byeAudio
-    return conn.reply(m.chat, `⚔️ *AUDIO* 🗑️ Audio de despedida eliminado`, m)
-  }
-  if (cmd === 'verwelcomeaudio' || cmd === 'veraudio') {
-    return conn.reply(m.chat, `⚔️ *AUDIO WELCOME*\n\n📥 Entrada: ${c.welcomeAudio || 'Sin audio'}\n📤 Salida: ${c.byeAudio || 'Sin audio'}`, m)
+
+  // ─── .delaudio - BORRA ───
+  if (cmd === 'delaudio') { delWelcomeAudio(c); return conn.reply(m.chat, `🎧 *AUDIO* 🗑️ Audio de bienvenida eliminado`, m) }
+  if (cmd === 'delaudiobye') { delByeAudio(c); return conn.reply(m.chat, `🎧 *AUDIO* 🗑️ Audio de despedida eliminado`, m) }
+
+  // ─── .veraudio - VER ───
+  if (cmd === 'veraudio') {
+    return conn.reply(m.chat, `🎧 *AUDIO WELCOME*\n\n📥 Entrada: ${c.welcomeAudio || 'Sin audio'}\n📤 Salida: ${c.byeAudio || 'Sin audio'}`, m)
   }
 }
-handler.help = ['setwelcomeaudio','setbyeaudio','delwelcomeaudio','verwelcomeaudio']
+handler.help = ['audiowelcome','audiobye','delaudio','veraudio']
 handler.tags = ['grupo']
-handler.command = ['setwelcomeaudio','setaudio','setbyeaudio','setaudiobye','delwelcomeaudio','delaudio','delbyeaudio','verwelcomeaudio','veraudio']
+handler.command = ['audiowelcome','audiobye','delaudio','delaudiobye','veraudio']
 handler.group = true
 handler.admin = true
 export default handler
