@@ -133,7 +133,9 @@ export async function handler(chatUpdate) {
                 if (!('sPromote' in chat)) chat.sPromote = ''
                 if (!('sDemote' in chat)) chat.sDemote = ''
                 if (!('welcomeAudio' in chat)) chat.welcomeAudio = ''
+                if (!('welcomeAudioMime' in chat)) chat.welcomeAudioMime = ''
                 if (!('byeAudio' in chat)) chat.byeAudio = ''
+                if (!('byeAudioMime' in chat)) chat.byeAudioMime = ''
                 if (!('delete' in chat)) chat.delete = true
                 if (!('nsfw' in chat)) chat.nsfw = false
                 if (!('autosticker' in chat)) chat.autosticker = false
@@ -149,7 +151,7 @@ export async function handler(chatUpdate) {
                 if (!('antiRaid' in chat)) chat.antiRaid = false
                 if (!isNumber(chat.expired)) chat.expired = 0
             } else global.db.data.chats[m.chat] = {
-                isBanned: false, welcome: true, detect: true, sWelcome: '', sBye: '', sPromote: '', sDemote: '', welcomeAudio: '', byeAudio: '', delete: true, nsfw: true, autosticker: false, antipriv: false, audios: true, antiLink: false, useDocuement: true, antiLink2: false, antiviewonce: false, antiToxic: false, chatbot: true, antiSticker: false, antiTraba: false, expired: 0,
+                isBanned: false, welcome: true, detect: true, sWelcome: '', sBye: '', sPromote: '', sDemote: '', welcomeAudio: '', welcomeAudioMime: '', byeAudio: '', byeAudioMime: '', delete: true, nsfw: true, autosticker: false, antipriv: false, audios: true, antiLink: false, useDocuement: true, antiLink2: false, antiviewonce: false, antiToxic: false, chatbot: true, antiSticker: false, antiTraba: false, expired: 0,
             }
             let settings = global.db.data.settings[this.user.jid]
             if (typeof settings !== 'object') global.db.data.settings[this.user.jid] = {}
@@ -272,7 +274,7 @@ export async function handler(chatUpdate) {
     }
 }
 
-// ─── ⚔️ WELCOME SAMURAI + AUDIO ───
+// ─── ⚔️ WELCOME SAMURAI + AUDIOWELCOME + AUDIOBYE ───
 export async function participantsUpdate({ id, participants, action }) {
     if (global.opts && global.opts['self']) return
     try {
@@ -295,14 +297,20 @@ export async function participantsUpdate({ id, participants, action }) {
             }
             return jid
         }
-        // ─── FUNCIÓN AUDIO ───
-        const sendAudio = async (audioPath) => {
+        // ─── FUNCIÓN AUDIO ARREGLADA: respeta MP3 / OGG ───
+        const sendAudio = async (audioPath, mime) => {
             try {
                 if (!audioPath) return
+                let mimetype = mime || 'audio/mpeg'
+                let isVoice = mimetype.includes('ogg') || mimetype.includes('opus')
                 if (typeof audioPath === 'string' && audioPath.startsWith('http')) {
-                    await this.sendMessage(id, { audio: { url: audioPath }, mimetype: 'audio/mp4', ptt: true })
+                    await this.sendMessage(id, { audio: { url: audioPath }, mimetype, ptt: isVoice })
                 } else if (fs.existsSync(audioPath)) {
-                    await this.sendMessage(id, { audio: fs.readFileSync(audioPath), mimetype: 'audio/mp4', ptt: true })
+                    if (!mime) {
+                        if (audioPath.endsWith('.ogg')) { mimetype = 'audio/ogg; codecs=opus'; isVoice = true }
+                        else if (audioPath.endsWith('.mp3')) { mimetype = 'audio/mpeg'; isVoice = false }
+                    }
+                    await this.sendMessage(id, { audio: fs.readFileSync(audioPath), mimetype, ptt: isVoice })
                 }
             } catch (e) { console.log('[WELCOME-AUDIO ERROR]', e) }
         }
@@ -332,9 +340,8 @@ export async function participantsUpdate({ id, participants, action }) {
                     caption: `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *${titulo}*\n┃⋄\n${text}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`,
                     mentions: [mentionJid]
                 })
-                // ─── AUDIO: si entra manda welcomeAudio, si se va manda byeAudio ───
-                if (action === 'add' && chat.welcomeAudio) await sendAudio(chat.welcomeAudio)
-                if (action === 'remove' && chat.byeAudio) await sendAudio(chat.byeAudio)
+                if (action === 'add' && chat.welcomeAudio) await sendAudio(chat.welcomeAudio, chat.welcomeAudioMime)
+                if (action === 'remove' && chat.byeAudio) await sendAudio(chat.byeAudio, chat.byeAudioMime)
                 console.log('[WELCOME-REAL] Enviado a', mentionJid)
             }
             return
