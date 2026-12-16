@@ -5,6 +5,7 @@ import { format } from 'util'
 import { fileURLToPath } from 'url'
 import path, { join } from 'path'
 import { unwatchFile, watchFile } from 'fs'
+import fs from 'fs'
 import chalk from 'chalk'
 
 const { proto } = (await import('@whiskeysockets/baileys'))
@@ -131,6 +132,8 @@ export async function handler(chatUpdate) {
                 if (!('sBye' in chat)) chat.sBye = ''
                 if (!('sPromote' in chat)) chat.sPromote = ''
                 if (!('sDemote' in chat)) chat.sDemote = ''
+                if (!('welcomeAudio' in chat)) chat.welcomeAudio = ''
+                if (!('byeAudio' in chat)) chat.byeAudio = ''
                 if (!('delete' in chat)) chat.delete = true
                 if (!('nsfw' in chat)) chat.nsfw = false
                 if (!('autosticker' in chat)) chat.autosticker = false
@@ -146,7 +149,7 @@ export async function handler(chatUpdate) {
                 if (!('antiRaid' in chat)) chat.antiRaid = false
                 if (!isNumber(chat.expired)) chat.expired = 0
             } else global.db.data.chats[m.chat] = {
-                isBanned: false, welcome: true, detect: true, sWelcome: '', sBye: '', sPromote: '', sDemote: '', delete: true, nsfw: true, autosticker: false, antipriv: false, audios: true, antiLink: false, useDocuement: true, antiLink2: false, antiviewonce: false, antiToxic: false, chatbot: true, antiSticker: false, antiTraba: false, expired: 0,
+                isBanned: false, welcome: true, detect: true, sWelcome: '', sBye: '', sPromote: '', sDemote: '', welcomeAudio: '', byeAudio: '', delete: true, nsfw: true, autosticker: false, antipriv: false, audios: true, antiLink: false, useDocuement: true, antiLink2: false, antiviewonce: false, antiToxic: false, chatbot: true, antiSticker: false, antiTraba: false, expired: 0,
             }
             let settings = global.db.data.settings[this.user.jid]
             if (typeof settings !== 'object') global.db.data.settings[this.user.jid] = {}
@@ -269,10 +272,9 @@ export async function handler(chatUpdate) {
     }
 }
 
-// ─── ⚔️ WELCOME SAMURAI - YA ARREGLADO PARA LID ───
+// ─── ⚔️ WELCOME SAMURAI + AUDIO ───
 export async function participantsUpdate({ id, participants, action }) {
     if (global.opts && global.opts['self']) return
-    // BORRÉ LA LÍNEA if (this.isInit) return QUE LO BLOQUEABA
     try {
         if (global.db.data == null) await global.loadDatabase()
         let chat = global.db.data.chats[id] || {}
@@ -283,16 +285,9 @@ export async function participantsUpdate({ id, participants, action }) {
         let d = new Date(new Date + 3600000)
         let date = d.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
         let time = d.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: true })
-
-        // Helper para convertir objeto {id: 'xxx@lid'} a texto 'xxx@lid' o a su número real
-        const toJid = (p) => {
-            if (!p) return ''
-            if (typeof p === 'string') return p
-            return p.id || p.jid || p.phoneNumber || p.lid || ''
-        }
+        const toJid = (p) => { if (!p) return ''; if (typeof p === 'string') return p; return p.id || p.jid || p.phoneNumber || p.lid || '' }
         const resolveJid = (jid) => {
             if (!jid) return ''
-            // Si es @lid, buscar su número real en el grupo
             if (jid.endsWith('@lid') && groupMetadata.participants) {
                 let found = groupMetadata.participants.find(x => x.lid === jid || x.id === jid)
                 if (found?.id && !found.id.endsWith('@lid')) return found.id
@@ -300,14 +295,23 @@ export async function participantsUpdate({ id, participants, action }) {
             }
             return jid
         }
-
+        // ─── FUNCIÓN AUDIO ───
+        const sendAudio = async (audioPath) => {
+            try {
+                if (!audioPath) return
+                if (typeof audioPath === 'string' && audioPath.startsWith('http')) {
+                    await this.sendMessage(id, { audio: { url: audioPath }, mimetype: 'audio/mp4', ptt: true })
+                } else if (fs.existsSync(audioPath)) {
+                    await this.sendMessage(id, { audio: fs.readFileSync(audioPath), mimetype: 'audio/mp4', ptt: true })
+                }
+            } catch (e) { console.log('[WELCOME-AUDIO ERROR]', e) }
+        }
         if (action === 'add' || action === 'remove') {
             for (let p of participants) {
                 let raw = toJid(p)
                 if (!raw) continue
                 let user = resolveJid(raw)
                 if (user === this.user?.jid) continue
-                // Para foto y mención usamos el real, si no hay, el raw
                 let mentionJid = user
                 let pp = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'
                 try { pp = await this.profilePictureUrl(mentionJid, 'image') } catch { try { pp = await this.profilePictureUrl(raw, 'image') } catch {} }
@@ -328,6 +332,9 @@ export async function participantsUpdate({ id, participants, action }) {
                     caption: `⚔️ *SAMURAI BOT* ⚔️\n\n┏━━━━⊜ *${titulo}*\n┃⋄\n${text}\n┗━━✪ Samurai ┃ ᴮᴼᵀ ✪━━`,
                     mentions: [mentionJid]
                 })
+                // ─── AUDIO: si entra manda welcomeAudio, si se va manda byeAudio ───
+                if (action === 'add' && chat.welcomeAudio) await sendAudio(chat.welcomeAudio)
+                if (action === 'remove' && chat.byeAudio) await sendAudio(chat.byeAudio)
                 console.log('[WELCOME-REAL] Enviado a', mentionJid)
             }
             return
