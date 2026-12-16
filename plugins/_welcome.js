@@ -1,4 +1,3 @@
-// ─── LÓGICA - SOLO ARMA EL MENSAJE, SIN COMANDO DE TEST ───
 export function buildWelcome({ texto, user, meta, about, titulo }) {
   let date = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima' })
   let time = new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' })
@@ -18,5 +17,22 @@ export async function getWelcomeData(conn, chatId, user) {
   let about = (await conn.fetchStatus(user).catch(() => null) || {}).status || 'Sin bio'
   return { meta, pp, about }
 }
-// Para que el loader no lo marque como error, default es la función de lógica
+
+// ─── NUEVO: MANDA EL AUDIO DE BIENVENIDA SI HAY UNO GUARDADO ───
+export async function sendWelcomeAudio(conn, chatId, chat) {
+  try {
+    if (!chat?.welcomeAudio) return
+    let audio = chat.welcomeAudio
+    // Si es link de YouTube / link directo, lo manda como audio por URL
+    if (typeof audio === 'string' && audio.startsWith('http')) {
+      await conn.sendMessage(chatId, { audio: { url: audio }, mimetype: 'audio/mp4', ptt: true })
+      return
+    }
+    // Si es archivo guardado en el bot
+    let fs = await import('fs')
+    if (fs.existsSync(audio)) {
+      await conn.sendMessage(chatId, { audio: fs.readFileSync(audio), mimetype: 'audio/mp4', ptt: true })
+    }
+  } catch (e) { console.log('[WELCOME-AUDIO ERROR]', e) }
+}
 export default buildWelcome
