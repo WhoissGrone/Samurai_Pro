@@ -204,14 +204,17 @@ global.reloadHandler = async function (restatConn) {
     conn.ev.off('creds.update', conn.credsUpdate)
   }
 
-  conn.welcome = '⚔️ *• BIENVENIDO SAMURAI •*\n*━━━━━━━━━━━━━━━━*\n\n⚔️ *• Nombre:* @user\n🌿 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n\n- *Bienvenido al dojo, recuerda leer las reglas* -'
-conn.bye = '⚔️ *• UN SAMURAI SE RETIRA •*\n*━━━━━━━━━━━━━━━━*\n\n👋 *• Nombre:* @user\n🎋 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n\n- *Hasta pronto, que tu camino sea honorable* -'
-conn.spromote = '*⎡ •⚔️ Nuevo Samurai Admin ⚔️• ⎦*\n*━━━━━━━━━━━━━━━━*\n⚔️ *• Nombre:* @user\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n*━━━━━━━━━━━━━━━━*'
-conn.sdemote = '❏ ⚔️ *_@user ha dejado de ser Samurai Admin._*'
-conn.sDesc = '❏ ⚔️ *_Se ha modificado la descripción del dojo._*\n\n*Nueva Descripción:* @desc'
-conn.sSubject = '❏ ⚔️ *_Se ha modificado el nombre del dojo._*\n*Nuevo Nombre:* @subject'
-conn.sIcon = '❏ ⚔️ *_Se ha cambiado la foto del dojo._*'
-conn.sRevoke = '❏ ⚔️ *_Se ha actualizado el link del dojo._*\n*Link Nuevo:* @revoke'
+  // ─── WELCOME / BYE SAMURAI - TEXTOS POR DEFECTO ───
+  // Si el grupo tiene .setwelcome / .setbye, handler.js usa ese primero
+  // Si no tiene, usa este de aquí. Por eso NO se borra al reiniciar.
+  conn.welcome = '⚔️ *• BIENVENIDO SAMURAI •*\n*━━━━━━━━━━━━━━━━*\n\n⚔️ *• Nombre:* @user\n🌿 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n👥 *• Somos:* @count samurais\n🏯 *• Grupo:* @group\n\n- *Bienvenido al dojo, recuerda leer las reglas* -'
+  conn.bye = '⚔️ *• UN SAMURAI SE RETIRA •*\n*━━━━━━━━━━━━━━━━*\n\n👋 *• Nombre:* @user\n🎋 *• Bio:* @bio\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n👥 *• Quedamos:* @count samurais\n\n- *Hasta pronto, que tu camino sea honorable* -'
+  conn.spromote = '*⎡ •⚔️ Nuevo Samurai Admin ⚔️• ⎦*\n*━━━━━━━━━━━━━━━━*\n⚔️ *• Nombre:* @user\n🕒 *• Hora:* @time\n🗓️ *• Fecha:* @date\n*━━━━━━━━━━━━━━━━*'
+  conn.sdemote = '❏ ⚔️ *_@user ha dejado de ser Samurai Admin._*'
+  conn.sDesc = '❏ ⚔️ *_Se ha modificado la descripción del dojo._*\n\n*Nueva Descripción:* @desc'
+  conn.sSubject = '❏ ⚔️ *_Se ha modificado el nombre del dojo._*\n*Nuevo Nombre:* @subject'
+  conn.sIcon = '❏ ⚔️ *_Se ha cambiado la foto del dojo._*'
+  conn.sRevoke = '❏ ⚔️ *_Se ha actualizado el link del dojo._*\n*Link Nuevo:* @revoke'
 
   instrument(global.conn)
   conn.handler = handler.handler.bind(global.conn)
