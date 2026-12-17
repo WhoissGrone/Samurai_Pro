@@ -61,7 +61,7 @@ for (const plugin of plugins) {
 }
 
 const userName = m.pushName || 'Usuario'
-const IMG_MENU = 'https://files.evogb.win/Tgp9IC.jpg'
+const IMG_MENU = 'https://files.evogb.win/lb4vaO.jpg'
 const ping = Math.round(performance.now() - start)
 const ownerNum = global.owner?.[0]?.[0] || '51916441521'
 
